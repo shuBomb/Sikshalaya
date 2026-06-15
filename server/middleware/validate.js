@@ -28,7 +28,7 @@ const schoolRules = [
 const userRules = [
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('email').isEmail().normalizeEmail().withMessage('Valid email is required'),
-  body('role').isIn(['superadmin','principal','teacher','student']).withMessage('Invalid role'),
+  body('role').isIn(['superadmin','principal','teacher','parent']).withMessage('Invalid role'),
   handleValidation,
 ]
 
@@ -48,4 +48,28 @@ const teacherRules = [
   handleValidation,
 ]
 
-module.exports = { schoolRules, userRules, teacherRules }
+const parentSendOtpRules = [
+  body('phone').trim().notEmpty().withMessage('Phone number is required').matches(/^[0-9+\-\s]{7,15}$/).withMessage('Invalid phone number format'),
+  handleValidation,
+]
+
+const parentVerifyOtpRules = [
+  body('phone').trim().notEmpty().withMessage('Phone number is required').matches(/^[0-9+\-\s]{7,15}$/).withMessage('Invalid phone number format'),
+  body('otp').trim().notEmpty().withMessage('OTP is required').isLength({ min: 6, max: 6 }).withMessage('OTP must be exactly 6 digits').isNumeric().withMessage('OTP must contain digits only'),
+  handleValidation,
+]
+
+const parentProfileUpdateRules = [
+  body('name').optional().trim().isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters'),
+  body('email').optional().trim().isEmail().normalizeEmail().withMessage('Invalid email address format').isLength({ max: 150 }).withMessage('Email must be under 150 characters'),
+  handleValidation,
+]
+
+module.exports = {
+  schoolRules,
+  userRules,
+  teacherRules,
+  parentSendOtpRules,
+  parentVerifyOtpRules,
+  parentProfileUpdateRules
+}

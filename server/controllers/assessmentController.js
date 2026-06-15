@@ -89,7 +89,40 @@ exports.deleteType = async (req, res, next) => {
 
 exports.list = async (req, res, next) => {
   try {
-    const { classNum, subjectId, type, section, schoolId } = req.query
+    const { classNum, subjectId, type, section, schoolId, studentId } = req.query
+
+    if (studentId) {
+      const marks = await Mark.findAll({
+        where: { studentId },
+        include: [{
+          model: Assessment,
+          required: true,
+          include: [{ model: Chapter, attributes: ['id', 'name', 'chapterNumber'], required: false }]
+        }]
+      });
+
+      const formatted = marks.map(m => {
+        const ass = m.Assessment || {};
+        const max = ass.maxMarks || 100;
+        const obtained = m.isAbsent ? 0.0 : (m.marksObtained || 0.0);
+        return {
+          id: m.id,
+          assessmentId: ass.id,
+          title: ass.title || '',
+          subject: ass.subjectId || '',
+          score: obtained,
+          maxMarks: max,
+          percentage: max > 0 ? (obtained / max) * 100 : 0.0,
+          date: ass.conductedOn || ass.createdAt || m.createdAt,
+          isAbsent: m.isAbsent,
+          note: m.note
+        };
+      });
+
+      formatted.sort((a, b) => new Date(b.date) - new Date(a.date));
+      return res.json({ success: true, data: formatted });
+    }
+
     const where = { schoolId: schoolId || req.user.schoolId }
     if (classNum) where.classNum = classNum
     if (subjectId) where.subjectId = subjectId

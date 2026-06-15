@@ -1,24 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'config/theme.dart';
-import 'features/auth/screens/login_screen.dart';
-import 'features/auth/screens/splash_screen.dart';
-import 'features/auth/screens/norms_screen.dart';
-import 'features/attendance/attendance_screen.dart';
-import 'features/classes/class_detail_screen.dart';
-import 'features/classes/class_list_screen.dart';
-import 'features/home/home_shell.dart';
-import 'features/home/today_dashboard_screen.dart';
-import 'features/marks/marks_entry_screen.dart';
-import 'features/marks/marks_picker_screen.dart';
-import 'features/notifications/notification_center_screen.dart';
-import 'features/profile/profile_screen.dart';
-import 'features/insights/insights_class_screen.dart';
-import 'features/insights/student_overview_screen.dart';
-import 'features/student/student_profile_screen.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'data/providers/mock_providers.dart';
+import 'core/config/theme.dart';
+import 'core/config/routes/app_routes.dart';
+import 'core/providers/core_providers.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -29,7 +13,7 @@ class App extends StatelessWidget {
       title: 'Sikshalaya Teacher',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      routerConfig: _router,
+      routerConfig: AppRouter.router,
       builder: (context, child) {
         return Stack(
           children: [
@@ -92,71 +76,3 @@ class App extends StatelessWidget {
     );
   }
 }
-
-final GoRouter _router = GoRouter(
-  initialLocation: '/splash',
-  routes: [
-    GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-    GoRoute(path: '/norms', builder: (context, state) => const NormsScreen()),
-    ShellRoute(
-      builder: (context, state, child) => HomeShell(child: child),
-      routes: [
-        GoRoute(path: '/home', builder: (context, state) => const TodayDashboardScreen()),
-        GoRoute(
-          path: '/classes',
-          builder: (context, state) => const ClassListScreen(),
-          routes: [
-            GoRoute(
-              path: ':classId',
-              builder: (context, state) {
-                final classId = state.pathParameters['classId']!;
-                return ClassDetailScreen(classId: classId);
-              },
-            ),
-          ],
-        ),
-        GoRoute(path: '/notifications', builder: (context, state) => const NotificationCenterScreen()),
-        GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
-      ],
-    ),
-
-    // Accessed from Class Detail — not shell tabs
-    GoRoute(
-      path: '/attendance/:classId',
-      builder: (context, state) {
-        final classId = state.pathParameters['classId']!;
-        return AttendanceScreen(classId: classId);
-      },
-    ),
-    GoRoute(
-      path: '/marks',
-      builder: (context, state) => const MarksPickerScreen(),
-      routes: [
-        GoRoute(
-          path: 'entry/:assessmentId',
-          builder: (context, state) {
-            final assessmentId = state.pathParameters['assessmentId']!;
-            return MarksEntryScreen(assessmentId: assessmentId);
-          },
-        ),
-      ],
-    ),
-    GoRoute(path: '/insights', builder: (context, state) => const InsightsClassScreen()),
-    GoRoute(path: '/overview', builder: (context, state) => const StudentOverviewScreen()),
-    GoRoute(
-      path: '/student/:studentId',
-      builder: (context, state) {
-        final studentId = state.pathParameters['studentId']!;
-        return StudentProfileScreen(studentId: studentId);
-      },
-    ),
-    GoRoute(
-      path: '/students/:studentId',
-      builder: (context, state) {
-        final studentId = state.pathParameters['studentId']!;
-        return StudentProfileScreen(studentId: studentId);
-      },
-    ),
-  ],
-);

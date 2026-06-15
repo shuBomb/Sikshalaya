@@ -1,6 +1,7 @@
 const { ActivityLog, School } = require('../models')
 
-exports.logActivity = async (req, action, resourceDetails, meta = {}) => {
+exports.logActivity = async (req, action, resourceDetails, meta = {}, options = {}) => {
+  const transaction = options.transaction || null
   try {
     const actorId = req.user?.id || null
     const actorRole = req.user?.role || 'system'
@@ -31,8 +32,11 @@ exports.logActivity = async (req, action, resourceDetails, meta = {}) => {
         branchName
       },
       meta
-    })
+    }, { transaction })
   } catch (err) {
     console.error('Error logging activity:', err)
+    if (transaction) {
+      throw err
+    }
   }
 }

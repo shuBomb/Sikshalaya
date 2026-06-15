@@ -604,7 +604,33 @@
       }
     },
 
+    "/teachers/me/request-deletion": {
+      "post": {
+        "tags": ["Teacher Mobile"],
+        "summary": "Request account deletion",
+        "description": "Submits a request to the teacher's branch principal and superadmin to delete their account. Triggers an email and logs the activity.",
+        "responses": {
+          "200": {
+            "description": "Request submitted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Your account deletion request has been submitted." }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "description": "User not found" }
+        }
+      }
+    },
+
     "/students": {
+
       "get": {
         "tags": ["Students"],
         "summary": "List students",
@@ -1076,6 +1102,505 @@
         "tags": ["Notifications"],
         "summary": "Mark all notifications as read",
         "responses": { "200": { "description": "All marked read" } }
+      }
+    },
+
+    "/auth/parent/send-otp": {
+      "post": {
+        "tags": ["Parent Auth"],
+        "summary": "Send OTP for parent login",
+        "description": "Sends a 6-digit OTP code to the parent's phone number. In development, the OTP code is returned directly in the response.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["phone"],
+                "properties": {
+                  "phone": { "type": "string", "example": "9999999999", "description": "Parent phone number matching a student's guardianPhone" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "OTP sent successfully" },
+                    "otp": { "type": "string", "example": "123456", "description": "Only returned in development/test environment" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Phone number is required or invalid format" },
+          "404": { "description": "No guardian found with this phone number" }
+        }
+      }
+    },
+
+    "/auth/parent/verify-otp": {
+      "post": {
+        "tags": ["Parent Auth"],
+        "summary": "Verify OTP and complete parent login",
+        "description": "Verifies the 6-digit OTP sent to the parent's phone and returns a signed session JWT token cookie.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["phone", "otp"],
+                "properties": {
+                  "phone": { "type": "string", "example": "9999999999" },
+                  "otp": { "type": "string", "example": "123456" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated successfully, returns session token and active parent user information",
+            "headers": {
+              "Set-Cookie": {
+                "schema": { "type": "string", "example": "token=jwt_token_here; HttpOnly; Path=/; Expires=..." }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": 37 },
+                        "name": { "type": "string", "example": "Parent A" },
+                        "email": { "type": "string", "example": "parenta@test.com" },
+                        "phone": { "type": "string", "example": "+919999999999" },
+                        "avatar": { "type": "string", "nullable": true, "example": "/uploads/profile-images/parent-37.png" },
+                        "avatarUrl": { "type": "string", "nullable": true, "example": "http://localhost:5000/uploads/profile-images/parent-37.png" },
+                        "role": { "type": "string", "example": "parent" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid OTP code or phone number mismatch" },
+          "429": { "description": "Too many OTP verification attempts, account locked for 15 minutes" }
+        }
+      }
+    },
+
+    "/auth/parent/logout": {
+      "post": {
+        "tags": ["Parent Auth"],
+        "summary": "Log out from parent session",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Logged out successfully"
+          }
+        }
+      }
+    },
+
+    "/auth/parent/me": {
+      "get": {
+        "tags": ["Parent Auth"],
+        "summary": "Get authenticated parent session details",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Session data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": 37 },
+                        "name": { "type": "string", "example": "Parent A" },
+                        "email": { "type": "string", "example": "parenta@test.com" },
+                        "phone": { "type": "string", "example": "+919999999999" },
+                        "avatar": { "type": "string", "nullable": true },
+                        "avatarUrl": { "type": "string", "nullable": true },
+                        "role": { "type": "string", "example": "parent" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
+
+    "/parent/children": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "List all active children linked to the parent",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "List of active children",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "integer", "example": 4 },
+                          "name": { "type": "string", "example": "Anjali Nair" },
+                          "rollNumber": { "type": "string", "example": "101" },
+                          "classNum": { "type": "integer", "example": 9 },
+                          "section": { "type": "string", "example": "A" },
+                          "schoolName": { "type": "string", "example": "Gurugram Branch" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authenticated" },
+          "403": { "description": "Access denied: Parent role required" }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get basic profile of a specific child",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Child profile details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "child": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": 4 },
+                        "name": { "type": "string", "example": "Anjali Nair" },
+                        "rollNumber": { "type": "string", "example": "101" },
+                        "className": { "type": "string", "example": "Class 9A" },
+                        "schoolName": { "type": "string", "example": "Gurugram Branch" },
+                        "admissionNumber": { "type": "string", "example": "ADM-2023-004" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized access to student or role restriction" }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}/dashboard": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get dashboard metrics and updates for a child",
+        "description": "Returns attendance rate, behavior score, pending fees count, recent assessment marks, and active school notices.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard summary payload"
+          }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}/attendance": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get attendance logs for a child",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attendance history"
+          }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}/fees": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get fee status and invoices for a child",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overdue, pending, and paid invoice item lists"
+          }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}/assessments": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get published academic results for a child",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of exams, chapters, marks obtained, and test stats"
+          }
+        }
+      }
+    },
+
+    "/parent/child/{studentId}/behaviour": {
+      "get": {
+        "tags": ["Parent Dashboard"],
+        "summary": "Get behaviour logs for a child",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active behaviour points and chronological log"
+          }
+        }
+      }
+    },
+
+    "/parent/notifications": {
+      "get": {
+        "tags": ["Parent Notifications"],
+        "summary": "Get parent notification inbox",
+        "description": "Returns active unexpired notifications. Supports offset-based pagination.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification array"
+          }
+        }
+      }
+    },
+
+    "/parent/notifications/unread-count": {
+      "get": {
+        "tags": ["Parent Notifications"],
+        "summary": "Get count of unread, unexpired notifications",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Unread count object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "unreadCount": { "type": "integer", "example": 3 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "/parent/profile": {
+      "get": {
+        "tags": ["Parent Profile"],
+        "summary": "Get current parent profile information",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Profile data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "profile": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": 37 },
+                        "name": { "type": "string", "example": "Parent A" },
+                        "email": { "type": "string", "example": "parenta@test.com" },
+                        "phone": { "type": "string", "example": "+919999999999" },
+                        "avatar": { "type": "string", "nullable": true, "example": "/uploads/profile-images/parent-37.png" },
+                        "avatarUrl": { "type": "string", "nullable": true, "example": "http://localhost:5000/uploads/profile-images/parent-37.png" },
+                        "profileCompleted": { "type": "boolean", "example": false }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authenticated" },
+          "403": { "description": "Access denied: Parent role required" }
+        }
+      },
+      "put": {
+        "tags": ["Parent Profile"],
+        "summary": "Update parent profile details",
+        "description": "Allows updating name and email address. Email must be globally unique.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "example": "Parent A Updated", "minLength": 2, "maxLength": 100 },
+                  "email": { "type": "string", "example": "newemail@test.com", "maxLength": 150 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "profile": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": 37 },
+                        "name": { "type": "string", "example": "Parent A Updated" },
+                        "email": { "type": "string", "example": "newemail@test.com" },
+                        "phone": { "type": "string", "example": "+919999999999" },
+                        "avatar": { "type": "string", "nullable": true },
+                        "avatarUrl": { "type": "string", "nullable": true },
+                        "profileCompleted": { "type": "boolean", "example": false }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid input formatting or duplicate email registered" }
+        }
+      }
+    },
+
+    "/parent/profile/avatar": {
+      "post": {
+        "tags": ["Parent Profile"],
+        "summary": "Upload/replace parent avatar image",
+        "description": "Accepts form-data file upload under 'avatar' key. Allowed formats are PNG/JPG up to 2MB. Unlinks old image if present.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["avatar"],
+                "properties": {
+                  "avatar": { "type": "string", "format": "binary", "description": "JPEG, JPG, or PNG image file (max 2MB)" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avatar uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Avatar uploaded successfully" },
+                    "avatar": { "type": "string", "example": "/uploads/profile-images/parent-37-1781184574447.jpg" },
+                    "avatarUrl": { "type": "string", "example": "http://localhost:5000/uploads/profile-images/parent-37-1781184574447.jpg" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Unsupported file format or size limit exceeded" }
+        }
+      },
+      "delete": {
+        "tags": ["Parent Profile"],
+        "summary": "Remove parent avatar image",
+        "description": "Removes the avatar from database and unlinks file asset on server disk.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Avatar unlinked successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Avatar removed successfully" }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
 

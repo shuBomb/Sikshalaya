@@ -14,7 +14,10 @@ const Mark = sequelize.define('Mark', {
   enteredBy:      { type: DataTypes.INTEGER },
 }, {
   tableName: 'marks',
-  indexes: [{ unique: true, fields: ['assessmentId','studentId'] }],
+  indexes: [
+    { unique: true, fields: ['assessmentId','studentId'] },
+    { fields: ['studentId'] }
+  ],
 })
 
 module.exports = Mark

@@ -139,6 +139,16 @@ async function createUnderperformerNotification(student, dims, priority) {
       title, body: `Student ID: ${student.admissionNo}`,
     })
   ))
+
+  // Trigger Parent Notification (only if urgent/flagged as underperformer)
+  if (priority === 'urgent') {
+    try {
+      const { notifyUnderperformer } = require('./parentNotificationService')
+      await notifyUnderperformer({ studentId: student.id, dims })
+    } catch (err) {
+      console.error('Failed to trigger parent underperformer notification:', err)
+    }
+  }
 }
 
 module.exports = { recomputeStudentMetrics }

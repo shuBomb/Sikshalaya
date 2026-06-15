@@ -8,8 +8,17 @@ const swaggerDoc = require('./swagger.json')
 const { connectDB } = require('./config/db')
 // Load all models & associations before sync
 require('./models')
+// Load background cron jobs
+require('./jobs/otpCleanupJob')
+
+const helmet = require('helmet')
 
 const app = express()
+app.set('trust proxy', 1)
+app.disable('x-powered-by')
+app.use(helmet({
+  contentSecurityPolicy: false // Disable CSP to allow Swagger UI stylesheet compatibility
+}))
 
 connectDB()
 
@@ -21,11 +30,18 @@ app.use(express.json())
 app.use(cookieParser())
 if (process.env.NODE_ENV === 'development') app.use(morgan('dev'))
 
-// API Docs
+// API Docs (Exposed for frontend/Flutter development)
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc))
+
+// Static Files Serving for Uploads
+const path = require('path')
+app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')))
 
 // Routes
 app.use('/api/auth',          require('./routes/auth'))
+app.use('/api/auth/parent',   require('./routes/parentAuth'))
+app.use('/api/parent/profile', require('./routes/parentProfile'))
+app.use('/api/parent',        require('./routes/parentDashboard'))
 app.use('/api/schools',       require('./routes/schools'))
 app.use('/api/students',      require('./routes/students'))
 app.use('/api/teachers',      require('./routes/teachers'))

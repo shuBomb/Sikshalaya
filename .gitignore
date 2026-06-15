@@ -19,3 +19,16 @@ mobile/build/
 mobile/.dart_tool/
 mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
+
+# Keystore & credential files
+key.properties
+*.jks
+*.keystore
+**/*.jks
+**/*.keystore
+
+# Sensitive environment files
+.env
+.env.*
+server/.env
+

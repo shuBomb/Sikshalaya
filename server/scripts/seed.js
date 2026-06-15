@@ -59,12 +59,12 @@ async function seed() {
     ]
     for (let i = 0; i < teacherDefs.length; i++) {
       const [name, subject] = teacherDefs[i]
-      const email = `teacher.local${i + 1}@shikshalaya.in`
+      const email = `teacher.local${i + 1}.${school.id}@shikshalaya.in`
       const user = await User.create({
         name, email, password: 'Teacher@123', role: 'teacher', schoolId: school.id
       })
       await Teacher.create({
-        schoolId: school.id, employeeId: `EMP${String(i + 1).padStart(3, '0')}`,
+        schoolId: school.id, employeeId: `EMP-${school.id}-${String(i + 1).padStart(3, '0')}`,
         name, subjects: [subject], experience: 5 + i * 2, qualification: 'M.Ed.',
         email, userId: user.id
       })

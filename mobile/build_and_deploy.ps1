@@ -57,7 +57,7 @@ if (Test-Path $adbPath) {
             Write-Host "Found active device: $deviceId. Installing $destVersionedApk..." -ForegroundColor Cyan
             & $adbPath -s $deviceId install -r $destVersionedApk
             Write-Host "Success: Installation success! Launching app..." -ForegroundColor Green
-            & $adbPath -s $deviceId shell monkey -p com.example.studentlens_teacher_app -c android.intent.category.LAUNCHER 1
+            & $adbPath -s $deviceId shell monkey -p com.shikshalaya.app -c android.intent.category.LAUNCHER 1
             break
         }
     }

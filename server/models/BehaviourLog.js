@@ -14,6 +14,9 @@ const BehaviourLog = sequelize.define('BehaviourLog', {
   weight:           { type: DataTypes.INTEGER, allowNull: false },
 }, {
   tableName: 'behaviour_logs',
+  indexes: [
+    { fields: ['studentId'] }
+  ]
 })
 
 module.exports = BehaviourLog

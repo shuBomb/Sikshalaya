@@ -16,6 +16,8 @@ router.get('/me/chapters',                             c.myChapters)
 router.patch('/me/assessments/:assessmentId/marks/:studentId', c.enterMark)
 router.get('/me/notifications',                        c.myNotifications)
 router.get('/me/pending-tasks',                        c.pendingTasks)
+router.post('/me/request-deletion',                    c.requestDeletion)
+
 
 router.route('/')
   .get(c.getTeachers)

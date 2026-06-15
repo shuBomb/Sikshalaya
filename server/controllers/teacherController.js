@@ -316,6 +316,19 @@ exports.markAttendance = async (req, res, next) => {
     const [row] = await Attendance.upsert({
       schoolId: req.user.schoolId, classId, date, records: normalized,
     }, { returning: true })
+
+    // Trigger Parent Notifications for absent students
+    try {
+      const { notifyAttendanceAbsent } = require('../services/parentNotificationService')
+      for (const r of normalized) {
+        if (r.status === 'absent') {
+          await notifyAttendanceAbsent({ studentId: r.studentId, date, status: r.status })
+        }
+      }
+    } catch (err) {
+      console.error('Failed to trigger parent attendance notifications in teacher controller:', err)
+    }
+
     res.json({ success: true, data: row })
   } catch (err) { next(err) }
 }
@@ -414,3 +427,53 @@ exports.myNotifications = async (req, res, next) => {
     res.json({ success: true, data: notifications })
   } catch (err) { next(err) }
 }
+
+exports.requestDeletion = async (req, res, next) => {
+  try {
+    const user = await User.findByPk(req.user.id)
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' })
+    }
+
+    let principalEmail = null
+    let principalName = null
+    if (user.schoolId) {
+      const principal = await User.findOne({
+        where: { role: 'principal', schoolId: user.schoolId },
+        attributes: ['name', 'email']
+      })
+      if (principal) {
+        principalEmail = principal.email
+        principalName = principal.name
+      }
+    }
+
+    const superadmin = await User.findOne({
+      where: { role: 'superadmin' },
+      attributes: ['name', 'email']
+    })
+    const superadminEmail = superadmin ? superadmin.email : 'admin@shikshalaya.in'
+
+    const { sendDeletionRequestEmail } = require('../services/emailService')
+    const { logActivity } = require('../services/activityService')
+
+    try {
+      await sendDeletionRequestEmail({
+        teacherName: user.name,
+        teacherEmail: user.email,
+        principalEmail,
+        principalName,
+        superadminEmail,
+      })
+    } catch (emailErr) {
+      console.error('Account deletion request email failed:', emailErr.message)
+    }
+
+    await logActivity(req, 'requested_deletion', `account deletion request for teacher ${user.name}`, { schoolId: user.schoolId })
+
+    res.json({ success: true, message: 'Your account deletion request has been submitted.' })
+  } catch (err) {
+    next(err)
+  }
+}
+

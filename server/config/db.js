@@ -1,6 +1,15 @@
 const { Sequelize } = require('sequelize')
 const path = require('path')
 
+if (process.env.NODE_ENV === 'production') {
+  const requiredEnv = ['JWT_SECRET', 'MYSQL_HOST', 'MYSQL_DATABASE', 'MYSQL_USER', 'MYSQL_PASSWORD']
+  const missing = requiredEnv.filter(key => !process.env[key])
+  if (missing.length > 0) {
+    console.error(`❌ FATAL STARTUP ERROR: Missing production environment variables: ${missing.join(', ')}`)
+    process.exit(1)
+  }
+}
+
 const useSQLite = process.env.DB_DIALECT === 'sqlite' || !process.env.MYSQL_HOST
 
 let sequelize
@@ -34,13 +43,11 @@ const connectDB = async () => {
   try {
     await sequelize.authenticate()
     if (useSQLite) {
-      console.log('✅ SQLite connected (dev mode)')
+      await sequelize.sync()
+      console.log('✅ Database tables synced')
     } else {
-      console.log('✅ MySQL connected')
+      console.log('✅ Database connected (MySQL sync bypassed in production)')
     }
-    // MySQL: alter to pick up new columns without losing data (disabled to avoid max keys error in prod)
-    await sequelize.sync()
-    console.log('✅ Database tables synced')
     
     // Seed AssessmentTypes if empty
     const AssessmentType = require('../models/AssessmentType')

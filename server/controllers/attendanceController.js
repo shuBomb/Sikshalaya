@@ -21,7 +21,13 @@ const normalizeStatus = (s) => {
 
 exports.markAttendance = async (req, res) => {
   const { classId, date, records } = req.body
-  const schoolId = req.user.schoolId
+  let schoolId = req.user.schoolId
+
+  if (!schoolId && classId) {
+    const { Class } = require('../models')
+    const cls = await Class.findByPk(classId)
+    if (cls) schoolId = cls.schoolId
+  }
 
   const normalized = (records || []).map(r => ({
     studentId: String(r.studentId),
@@ -33,6 +39,18 @@ exports.markAttendance = async (req, res) => {
     defaults: { records: normalized },
   })
   if (!created) await attendance.update({ records: normalized })
+
+  // Trigger Parent Notifications for absent students
+  try {
+    const { notifyAttendanceAbsent } = require('../services/parentNotificationService')
+    for (const r of normalized) {
+      if (r.status === 'absent') {
+        await notifyAttendanceAbsent({ studentId: r.studentId, date, status: r.status })
+      }
+    }
+  } catch (err) {
+    console.error('Failed to trigger parent attendance notifications:', err)
+  }
 
   try {
     const { Class } = require('../models')

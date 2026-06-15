@@ -2,12 +2,12 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studentlens_teacher_app/main.dart';
+import 'package:SIKSHALAYA/main.dart';
 
 void main() {
   testWidgets('Splash screen smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const ProviderScope(child: StudentLensApp()));
+    await tester.pumpWidget(const ProviderScope(child: SikshalayaApp()));
 
     // Verify that our splash screen text is shown.
     expect(find.text('StudentLens'), findsOneWidget);
@@ -17,4 +17,3 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 }
-

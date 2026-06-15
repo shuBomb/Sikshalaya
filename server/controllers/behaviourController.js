@@ -27,11 +27,18 @@ exports.create = async (req, res) => {
   }
 
   const logDate = date || new Date().toISOString().slice(0, 10)
+  
+  let schoolId = req.user.schoolId
+  if (!schoolId && studentIds?.length) {
+    const student = await Student.findByPk(studentIds[0])
+    if (student) schoolId = student.schoolId
+  }
+
   const records = await Promise.all(
     studentIds.map(sid =>
       BehaviourLog.create({
         studentId: sid,
-        schoolId: req.user.schoolId,
+        schoolId: schoolId,
         date: logDate,
         loggedBy: req.user.id,
         behaviourMetricId: metric.id,
@@ -42,6 +49,22 @@ exports.create = async (req, res) => {
       })
     )
   )
+
+  // Trigger parent notifications
+  try {
+    const { notifyBehaviourIncident } = require('../services/parentNotificationService')
+    for (const log of records) {
+      await notifyBehaviourIncident({
+        studentId: log.studentId,
+        behaviourLogId: log.id,
+        preset: log.preset,
+        kind: log.kind,
+        weight: log.weight
+      })
+    }
+  } catch (err) {
+    console.error('Failed to trigger parent behaviour notifications:', err)
+  }
 
   studentIds.forEach(sid =>
     recomputeStudentMetrics(sid, req.user.schoolId).catch(console.error)
@@ -59,9 +82,6 @@ exports.create = async (req, res) => {
 }
 
 exports.list = async (req, res) => {
-  if (req.user.role === 'teacher') {
-    return res.status(403).json({ success: false, message: 'Forbidden' })
-  }
   const { studentId, from, schoolId } = req.query
   const where = { schoolId: schoolId || req.user.schoolId }
   if (studentId) where.studentId = studentId

@@ -22,9 +22,31 @@ exports.createFee = async (req, res) => {
   res.status(201).json({ success: true, data: fee })
 }
 
-exports.updateFee = async (req, res) => {
-  const fee = await Fee.findByPk(req.params.id)
-  if (!fee) return res.status(404).json({ success: false, message: 'Fee not found' })
-  await fee.update(req.body)
-  res.json({ success: true, data: fee })
+exports.updateFee = async (req, res, next) => {
+  try {
+    const fee = await Fee.findByPk(req.params.id)
+    if (!fee) return res.status(404).json({ success: false, message: 'Fee not found' })
+
+    const oldStatus = fee.status
+    await fee.update(req.body)
+    const newStatus = fee.status
+
+    if (oldStatus !== 'overdue' && newStatus === 'overdue') {
+      try {
+        const { notifyFeeOverdue } = require('../services/parentNotificationService')
+        await notifyFeeOverdue({
+          studentId: fee.studentId,
+          feeId: fee.id,
+          term: fee.term,
+          amount: fee.totalAmount
+        })
+      } catch (err) {
+        console.error('Failed to trigger parent overdue fee notification:', err)
+      }
+    }
+
+    res.json({ success: true, data: fee })
+  } catch (err) {
+    next(err)
+  }
 }

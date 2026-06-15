@@ -47,3 +47,33 @@ exports.sendOtpEmail = async ({ name, email, otp }) => {
     `,
   })
 }
+
+exports.sendDeletionRequestEmail = async ({ teacherName, teacherEmail, principalEmail, principalName, superadminEmail }) => {
+  const toEmails = []
+  if (principalEmail) toEmails.push(principalEmail)
+  if (superadminEmail) toEmails.push(superadminEmail)
+  if (toEmails.length === 0) {
+    toEmails.push('admin@shikshalaya.in')
+  }
+
+  await transporter.sendMail({
+    from: `"Sikshalaya Global" <${process.env.SMTP_USER}>`,
+    to: toEmails.join(','),
+    subject: `Account Deletion Request - ${teacherName}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; border: 1px solid #E2E8F0; padding: 24px; border-radius: 8px;">
+        <h2 style="color: #EF4444; margin-top: 0;">Account Deletion Request</h2>
+        <p>A teacher has requested to delete their Sikshalaya account from the mobile application.</p>
+        <div style="background: #F8FAFC; padding: 16px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #EF4444;">
+          <p style="margin: 4px 0;"><strong>Teacher Name:</strong> ${teacherName}</p>
+          <p style="margin: 4px 0;"><strong>Teacher Email:</strong> ${teacherEmail}</p>
+          <p style="margin: 4px 0;"><strong>School/Branch Info:</strong> ${principalName ? 'Associated with Principal: ' + principalName : 'N/A'}</p>
+          <p style="margin: 4px 0;"><strong>Request Date:</strong> ${new Date().toLocaleString()}</p>
+        </div>
+        <p>Please log in to the School Administration portal to review and process this deactivation/deletion request.</p>
+        <p style="color: #94A3B8; font-size: 12px; margin-bottom: 0;">This is an automated request triggered by the teacher via the mobile profile section.</p>
+      </div>
+    `,
+  })
+}
+
