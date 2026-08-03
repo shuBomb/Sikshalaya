@@ -5,6 +5,17 @@ class ApiConstants {
   static const String logout = '/auth/logout';
   static const String acceptNorms = '/auth/accept-norms';
 
+  // Parent Auth endpoints
+  static const String sendParentOtp = '/auth/parent/send-otp';
+  static const String verifyParentOtp = '/auth/parent/verify-otp';
+  static const String currentParent = '/auth/parent/me';
+  static const String parentLogout = '/auth/parent/logout';
+
+  // Parent feature endpoints
+  static const String parentNotifications = '/parent/notifications';
+  static const String parentUnreadNotificationsCount = '/parent/notifications/unread-count';
+  static const String parentProfile = '/parent/profile';
+
   // Classes endpoints
   static const String teacherClasses = '/teachers/me/classes';
   static const String teacherChapters = '/teachers/me/chapters';
@@ -40,7 +51,10 @@ class ApiConstants {
   // Notifications & Notices
   static const String notifications = '/teachers/me/notifications';
   static const String notices = '/notices';
+  static const String registerToken = '/notifications/register-token';
+  static const String unregisterToken = '/notifications/unregister-token';
 
   // Insights
   static const String studentOverview = '/students/overview';
 }
+

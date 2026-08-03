@@ -17,7 +17,26 @@ class TodayDashboardScreen extends ConsumerWidget {
     final classes = ref.watch(classListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh Dashboard',
+            onPressed: () {
+              ref.invalidate(classListProvider);
+              ref.invalidate(pendingTasksProvider);
+              ref.invalidate(studentOverviewProvider);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Refreshing dashboard...'),
+                  duration: Duration(seconds: 1),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

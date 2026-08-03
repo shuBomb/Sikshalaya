@@ -57,7 +57,7 @@ exports.createTeacher = async (req, res, next) => {
       role: 'teacher',
       schoolId,
       phone,
-      isActive: true,
+      status: 'ACTIVE',
     }, { transaction: t })
 
     // Create teacher profile linked to user
@@ -130,7 +130,7 @@ exports.updateTeacher = async (req, res, next) => {
         role: 'teacher',
         schoolId: teacher.schoolId,
         phone: teacher.phone,
-        isActive: true,
+        status: 'ACTIVE',
       })
       await teacher.update({ userId: user.id })
     }
@@ -141,15 +141,77 @@ exports.updateTeacher = async (req, res, next) => {
   }
 }
 
-exports.deleteTeacher = async (req, res, next) => {
+exports.getDeletePreview = async (req, res, next) => {
   try {
     const teacher = await Teacher.findByPk(req.params.id)
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' })
-    await teacher.update({ isActive: false })
+
+    const { canDeactivateTeacher } = require('../services/deleteValidationService')
+    const validation = await canDeactivateTeacher(teacher.id)
+
+    res.json({
+      success: true,
+      canDeactivate: validation.canDeactivate,
+      assignedClasses: validation.assignedClasses
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+exports.deleteTeacher = async (req, res, next) => {
+  const { DeviceToken } = require('../models')
+  const t = await sequelize.transaction()
+
+  try {
+    const teacher = await Teacher.findByPk(req.params.id, { transaction: t })
+    if (!teacher) {
+      await t.rollback()
+      return res.status(404).json({ success: false, message: 'Teacher not found' })
+    }
+
+    if (teacher.isActive === false) {
+      await t.commit()
+      return res.json({ success: true, message: 'Teacher already inactive' })
+    }
+
+    const { canDeactivateTeacher } = require('../services/deleteValidationService')
+    const validation = await canDeactivateTeacher(teacher.id, { transaction: t })
+    if (!validation.canDeactivate) {
+      await t.rollback()
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot deactivate teacher. Active class teacher assignments exist.',
+        assignedClasses: validation.assignedClasses
+      })
+    }
+
+    // 1. Deactivate teacher
+    await teacher.update({ isActive: false }, { transaction: t })
+
+    // 2. Deactivate associated user
+    if (teacher.userId) {
+      const user = await User.findByPk(teacher.userId, { transaction: t })
+      if (user) {
+        await user.update({ status: 'INACTIVE' }, { transaction: t })
+
+        // 3. Delete device tokens
+        await DeviceToken.destroy({
+          where: { userId: user.id },
+          transaction: t
+        })
+      }
+    }
+
     const { logActivity } = require('../services/activityService')
     await logActivity(req, 'removed', `teacher ${teacher.name}`, { schoolId: teacher.schoolId })
-    res.json({ success: true, message: 'Teacher deactivated' })
+
+    await t.commit()
+    res.json({ success: true, message: 'Teacher deactivated successfully' })
   } catch (err) {
+    if (t && !t.finished) {
+      await t.rollback()
+    }
     next(err)
   }
 }

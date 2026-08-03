@@ -52,15 +52,25 @@ exports.create = async (req, res) => {
 
   // Trigger parent notifications
   try {
-    const { notifyBehaviourIncident } = require('../services/parentNotificationService')
+    const { notifyBehaviourIncident, notifyBehaviourPositive } = require('../services/parentNotificationService')
     for (const log of records) {
-      await notifyBehaviourIncident({
-        studentId: log.studentId,
-        behaviourLogId: log.id,
-        preset: log.preset,
-        kind: log.kind,
-        weight: log.weight
-      })
+      if (log.kind === 'negative' && log.weight <= -5) {
+        await notifyBehaviourIncident({
+          studentId: log.studentId,
+          behaviourLogId: log.id,
+          preset: log.preset,
+          kind: log.kind,
+          weight: log.weight
+        })
+      } else if (log.kind === 'positive') {
+        await notifyBehaviourPositive({
+          studentId: log.studentId,
+          behaviourLogId: log.id,
+          preset: log.preset,
+          kind: log.kind,
+          weight: log.weight
+        })
+      }
     }
   } catch (err) {
     console.error('Failed to trigger parent behaviour notifications:', err)

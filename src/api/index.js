@@ -6,6 +6,8 @@ export const auth = {
   me: () => api.get('/auth/me'),
   changePassword: (data) => api.put('/auth/change-password', data),
   acceptNorms: () => api.post('/auth/accept-norms'),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (email, code, password) => api.post('/auth/reset-password', { email, code, password }),
 }
 
 export const schools = {
@@ -27,6 +29,7 @@ export const students = {
   underperformers: (params) => api.get('/students/underperformers', { params }),
   metrics: (id) => api.get(`/students/${id}/metrics`),
   acknowledge: (id) => api.patch(`/students/${id}/acknowledge`),
+  restore: (id) => api.patch(`/students/${id}/restore`),
 }
 
 export const teachers = {
@@ -64,6 +67,52 @@ export const fees = {
   create: (data) => api.post('/fees', data),
   collect: (id, data) => api.put(`/fees/${id}/collect`, data),
   summary: (params) => api.get('/fees/summary', { params }),
+
+  getAcademicYears: () => api.get('/fees/academic-years'),
+  createAcademicYear: (data) => api.post('/fees/academic-years', data),
+  updateAcademicYear: (id, data) => api.put(`/fees/academic-years/${id}`, data),
+  activateAcademicYear: (id) => api.patch(`/fees/academic-years/${id}/activate`),
+  archiveAcademicYear: (id) => api.patch(`/fees/academic-years/${id}/archive`),
+
+  getSettings: () => api.get('/fees/settings'),
+  updateSettings: (data) => api.put('/fees/settings', data),
+
+  getHeads: () => api.get('/fees/heads'),
+  createHead: (data) => api.post('/fees/heads', data),
+  updateHead: (id, data) => api.put(`/fees/heads/${id}`, data),
+  deleteHead: (id) => api.delete(`/fees/heads/${id}`),
+
+  getStructures: () => api.get('/fees/structures'),
+  createStructure: (data) => api.post('/fees/structures', data),
+  duplicateStructure: (id) => api.post(`/fees/structures/${id}/duplicate`),
+  updateStructure: (id, data) => api.put(`/fees/structures/${id}`, data),
+  archiveStructure: (id) => api.patch(`/fees/structures/${id}/archive`),
+
+  getClassAssignment: (classId) => api.get(`/fees/classes/${classId}/assignment`),
+  getStudentStructure: (studentId) => api.get(`/fees/students/${studentId}/structure`),
+  createAssignment: (data) => api.post('/fees/assignments', data),
+  closeAssignment: (id) => api.patch(`/fees/assignments/${id}/close`),
+
+  getDashboardMetrics: () => api.get('/fees/dashboard-metrics'),
+  getFinanceDashboard: () => api.get('/fees/finance-dashboard'),
+  getLedger: (studentId) => api.get(`/fees/students/${studentId}/ledger`),
+  collectPayment: (data) => api.post('/fees/payments', data),
+  previewPayment: (data) => api.post('/fees/payments/preview', data),
+  getPayments: (params) => api.get('/fees/payments', { params }),
+  getPaymentDetails: (id) => api.get(`/fees/payments/${id}`),
+  createConcession: (data) => api.post('/fees/concessions', data),
+  getConcessions: (params) => api.get('/fees/concessions', { params }),
+  updateConcession: (id, data) => api.put(`/fees/concessions/${id}`, data),
+
+  getReceipts: (params) => api.get('/fees/receipts', { params }),
+  getReceiptDetails: (id) => api.get(`/fees/receipts/${id}`),
+  downloadReceiptPdf: (id) => api.get(`/fees/receipts/${id}/download`, { responseType: 'blob' }),
+  reprintReceipt: (id) => api.get(`/fees/receipts/${id}/reprint`, { responseType: 'blob' }),
+  voidReceipt: (id, data) => api.patch(`/fees/receipts/${id}/void`, data),
+  generateReceiptForPayment: (paymentId) => api.post(`/fees/payments/${paymentId}/receipt`),
+
+  getReceiptTemplate: () => api.get('/fees/receipt-template'),
+  updateReceiptTemplate: (data) => api.put('/fees/receipt-template', data),
 }
 
 export const users = {
@@ -71,6 +120,9 @@ export const users = {
   create: (data) => api.post('/users', data),
   update: (id, data) => api.put(`/users/${id}`, data),
   remove: (id) => api.delete(`/users/${id}`),
+  archivePreview: (id) => api.get(`/users/${id}/archive-preview`),
+  archive: (id) => api.patch(`/users/${id}/archive`),
+  restore: (id) => api.patch(`/users/${id}/restore`),
 }
 
 export const dashboard = {
@@ -146,4 +198,5 @@ export const reports = {
 export const activityLogs = {
   list: () => api.get('/activity-logs'),
 }
+
 

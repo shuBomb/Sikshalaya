@@ -23,6 +23,7 @@ router.route('/')
   .get(c.getTeachers)
   .post(authorize('superadmin', 'principal'), teacherRules, c.createTeacher)
 
+router.get('/:id/delete-preview', authorize('superadmin', 'principal'), c.getDeletePreview)
 router.route('/:id')
   .get(c.getTeacher)
   .put(authorize('superadmin', 'principal'), teacherRules, c.updateTeacher)

@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIKSHALAYA</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts Outfit & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            },
+            accent: {
+              gold: '#eab308',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 100%);
+      font-family: 'Inter', sans-serif;
+    }
+    .slide-enter {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    .slide-active {
+      opacity: 1;
+      transform: scale(1);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    /* Custom Scrollbar for notes and index */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.3);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(16, 185, 129, 0.6);
+    }
+    /* Print styles to export to clean multi-page landscape PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .slide-card {
+        display: block !important;
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        page-break-after: always !important;
+        color: #0f172a !important;
+        padding: 40px !important;
+      }
+      .slide-container {
+        display: block !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .text-slate-400, .text-slate-300, .text-slate-200 {
+        color: #475569 !important;
+      }
+      .bg-slate-900, .bg-slate-800, .bg-slate-950\/40 {
+        background: #f8fafc !important;
+        border-color: #e2e8f0 !important;
+      }
+      .border-slate-800, .border-slate-700 {
+        border-color: #cbd5e1 !important;
+      }
+      .gradient-title {
+        background: none !important;
+        -webkit-text-fill-color: initial !important;
+        color: #047857 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden antialiased">
+
+  <!-- Top Navigation (No Print) -->
+  <header class="no-print w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between border-b border-slate-800/40">
+    <div class="flex items-center space-x-3">
+      <div class="h-10 w-10 bg-gradient-to-tr from-brand-600 to-brand-500 rounded-xl flex items-center justify-center shadow-lg shadow-brand-500/20">
+        <i class="fa-solid fa-graduation-cap text-white text-lg"></i>
+      </div>
+      <div>
+        <span class="font-display font-bold text-lg tracking-wide uppercase text-slate-200">Sikshalaya</span>
+        <span class="text-xs block text-brand-500 font-semibold tracking-wider uppercase -mt-1">Enterprise Platform</span>
+      </div>
+    </div>
+    
+    <div class="flex items-center space-x-4">
+      <button onclick="toggleIndex()" class="px-3 py-1.5 bg-slate-800/60 hover:bg-slate-700/80 rounded-lg text-sm border border-slate-700 flex items-center space-x-2 transition-all">
+        <i class="fa-solid fa-list-ul"></i>
+        <span>Slide Index</span>
+      </button>
+      <button onclick="toggleNotes()" class="px-3 py-1.5 bg-slate-800/60 hover:bg-slate-700/80 rounded-lg text-sm border border-slate-700 flex items-center space-x-2 transition-all">
+        <i class="fa-solid fa-clipboard-user"></i>
+        <span>Speaker Notes</span>
+      </button>
+      <button onclick="window.print()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-sm flex items-center space-x-2 transition-all font-semibold shadow-lg shadow-brand-600/20">
+        <i class="fa-solid fa-file-pdf"></i>
+        <span>Export PDF / Print</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Slide Index Sidebar (No Print) -->
+  <div id="slideIndex" class="no-print fixed inset-y-0 left-0 w-80 bg-slate-900 border-r border-slate-800 shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+      <h3 class="font-display font-bold text-lg text-slate-200">Slide Directory</h3>
+      <button onclick="toggleIndex()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-1" id="indexContainer">
+      <!-- Generated via Javascript -->
+    </div>
+  </div>
+
+  <!-- Main Slide Container -->
+  <main class="slide-container flex-1 w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-center">
+    
+    <!-- Dynamic Slides -->
+    <div id="slides-wrapper" class="w-full">
+      
+      <!-- Slide 1: Title Page -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] flex flex-col justify-between shadow-2xl" data-slide="1">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Executive Presentation</span>
+          <span class="text-slate-400 text-xs">Slide 01 of 20</span>
+        </div>
+        <div class="my-auto max-w-4xl space-y-6">
+          <div class="h-16 w-16 bg-gradient-to-tr from-brand-600 to-brand-500 rounded-2xl flex items-center justify-center shadow-2xl shadow-brand-500/20 mb-8">
+            <i class="fa-solid fa-graduation-cap text-white text-3xl"></i>
+          </div>
+          <h1 class="text-5xl md:text-7xl font-display font-extrabold tracking-tight text-white leading-tight mb-2 tracking-wide uppercase">
+            SIKSHALAYA
+          </h1>
+          <p class="text-xl md:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-emerald-400 font-bold font-display">
+            The Modern School Digital Ecosystem
+          </p>
+          <p class="text-xl md:text-2xl text-slate-300 font-light font-display mt-2">
+            Unifying Administration, Classrooms, and Homes in Real-Time
+          </p>
+          <div class="w-24 h-1 bg-brand-500 rounded-full my-6"></div>
+          <p class="text-slate-400 text-md max-w-2xl">
+            <strong>Mission Statement:</strong> Transforming educational institutions into highly efficient, secure, and data-driven digital campuses.
+          </p>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Prepared for School Owners, Directors, and Executive Leadership</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 2: The Reality of School Operations Today -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="2">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">The Core Problem</span>
+          <span class="text-slate-400 text-xs">Slide 02 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">The Reality of School Operations Today</h2>
+          <div class="grid md:grid-cols-2 gap-8">
+            <div class="space-y-4">
+              <p class="text-slate-300">Modern schools face massive operational challenges. Despite digital advances, day-to-day coordination remains highly fragmented:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3"><i class="fa-solid fa-circle-exclamation text-brand-500 mt-1"></i> <span class="text-slate-300"><strong>Manual Attendance:</strong> Wastes 10 minutes per period.</span></li>
+                <li class="flex items-start space-x-3"><i class="fa-solid fa-circle-exclamation text-brand-500 mt-1"></i> <span class="text-slate-300"><strong>Proxy Attendance:</strong> Easy to bypass, causing safety issues.</span></li>
+                <li class="flex items-start space-x-3"><i class="fa-solid fa-circle-exclamation text-brand-500 mt-1"></i> <span class="text-slate-300"><strong>Communication Gaps:</strong> Delayed or ignored paper letters.</span></li>
+              </ul>
+            </div>
+            <div class="space-y-3 bg-slate-900/60 border border-slate-800 p-6 rounded-2xl">
+              <h4 class="text-brand-500 font-display font-bold text-sm uppercase tracking-wider mb-2">Key Operational Deficits</h4>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-950/40 border border-slate-800/60 rounded-xl">
+                  <span class="text-2xl font-bold text-white block">Silos</span>
+                  <span class="text-xs text-slate-400">Scattered academic & behavior records</span>
+                </div>
+                <div class="p-4 bg-slate-950/40 border border-slate-800/60 rounded-xl">
+                  <span class="text-2xl font-bold text-white block">Delays</span>
+                  <span class="text-xs text-slate-400">Hours to notify parents of safety issues</span>
+                </div>
+                <div class="p-4 bg-slate-950/40 border border-slate-800/60 rounded-xl">
+                  <span class="text-2xl font-bold text-white block">Loss</span>
+                  <span class="text-xs text-slate-400">Lost marks sheets and paper registries</span>
+                </div>
+                <div class="p-4 bg-slate-950/40 border border-slate-800/60 rounded-xl">
+                  <span class="text-2xl font-bold text-white block">Blind Spots</span>
+                  <span class="text-xs text-slate-400">No real-time metrics for school owners</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Focus Area: Paper-based bottlenecks vs. real-time demands</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 3: What These Problems Cost Schools -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="3">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">The Cost of Inaction</span>
+          <span class="text-slate-400 text-xs">Slide 03 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">What These Problems Cost Schools</h2>
+          <div class="grid md:grid-cols-3 gap-6">
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-clock-rotate-left text-brand-500 text-3xl mb-4"></i>
+                <h3 class="text-lg font-bold text-white mb-2">Time Loss</h3>
+                <p class="text-sm text-slate-400">Staff spend up to 15 hours per week on transcriptions, calls, and physical documentation audits.</p>
+              </div>
+              <span class="text-2xl font-bold text-brand-500 mt-4">-15 Hours/Wk</span>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 text-3xl mb-4"></i>
+                <h3 class="text-lg font-bold text-white mb-2">Human Errors</h3>
+                <p class="text-sm text-slate-400">Manual calculation errors lead to student ranking disputes and inaccurate compliance filings.</p>
+              </div>
+              <span class="text-2xl font-bold text-amber-500 mt-4">High Risk</span>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-circle-dollar-to-slot text-red-500 text-3xl mb-4"></i>
+                <h3 class="text-lg font-bold text-white mb-2">Financial Leakage</h3>
+                <p class="text-sm text-slate-400">Lack of organized invoicing leads to uncollected school fees and poor cash flow management.</p>
+              </div>
+              <span class="text-2xl font-bold text-red-500 mt-4">12-15% Overdue</span>
+            </div>
+          </div>
+          <div class="mt-6 p-4 bg-brand-900/20 border border-brand-500/30 rounded-xl text-center text-slate-300 text-sm">
+            <i class="fa-solid fa-triangle-exclamation text-brand-500 mr-2"></i> Continuing with manual operations costs more than implementing a premium digital system.
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Cost Focus: Lost hours, grading disputes, and unpaid tuition fee arrears</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 4: Introducing Our Solution -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="4">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">The Solution</span>
+          <span class="text-slate-400 text-xs">Slide 04 of 20</span>
+        </div>
+        <div class="my-auto">
+          <div class="grid md:grid-cols-12 gap-8 items-center">
+            <div class="md:col-span-6 space-y-6">
+              <div>
+                <h2 class="text-3xl font-display font-bold text-white mb-3">Introducing Our Solution</h2>
+                <p class="text-slate-300 text-sm leading-relaxed">A single, unified database that connects administration, teachers, and parents in real-time, eliminating manual overhead.</p>
+              </div>
+              <div class="space-y-3">
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-start space-x-3">
+                  <div class="h-8 w-8 bg-brand-600/30 rounded-lg flex items-center justify-center border border-brand-500/40 shrink-0">
+                    <i class="fa-solid fa-desktop text-brand-500 text-xs"></i>
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-white text-xs">Admin Portal</h5>
+                    <p class="text-[10px] text-slate-400">Web console for leadership to manage billing, schedules, notices, and analytics.</p>
+                  </div>
+                </div>
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-start space-x-3">
+                  <div class="h-8 w-8 bg-brand-600/30 rounded-lg flex items-center justify-center border border-brand-500/40 shrink-0">
+                    <i class="fa-solid fa-chalkboard-user text-brand-500 text-xs"></i>
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-white text-xs">Teacher App</h5>
+                    <p class="text-[10px] text-slate-400">Mobile grading, behaviors log, and rapid attendance marking, online or offline.</p>
+                  </div>
+                </div>
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex items-start space-x-3">
+                  <div class="h-8 w-8 bg-brand-600/30 rounded-lg flex items-center justify-center border border-brand-500/40 shrink-0">
+                    <i class="fa-solid fa-house-chimney text-brand-500 text-xs"></i>
+                  </div>
+                  <div>
+                    <h5 class="font-bold text-white text-xs">Parent App</h5>
+                    <p class="text-[10px] text-slate-400">Real-time alerts, safety check-ins, fee invoices, grades, and notice feeds.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="md:col-span-6 relative flex items-center justify-center h-[340px]">
+              <!-- Laptop Mockup -->
+              <div class="relative w-[85%] border border-slate-850 rounded-lg bg-slate-950 shadow-2xl overflow-hidden z-10 transition-transform hover:scale-[1.02] duration-300">
+                <div class="h-3 bg-slate-900 flex items-center px-2 space-x-1 border-b border-slate-850">
+                  <div class="w-1.5 h-1.5 rounded-full bg-red-500/85"></div>
+                  <div class="w-1.5 h-1.5 rounded-full bg-yellow-500/85"></div>
+                  <div class="w-1.5 h-1.5 rounded-full bg-green-500/85"></div>
+                </div>
+                <img src="slide4_admin.png" alt="Admin Portal Classes Panel" class="w-full h-auto max-h-[190px] object-cover">
+              </div>
+              
+              <!-- Phone Mockup Overlay -->
+              <div class="absolute -bottom-2 right-4 w-[115px] rounded-[24px] border-[3px] border-slate-700 bg-slate-950 p-0.5 shadow-2xl z-20 transition-transform hover:scale-105 duration-300">
+                <div class="relative rounded-[21px] overflow-hidden">
+                  <img src="slide4_teacher.png" alt="Teacher Mobile Attendance Screen" class="w-full h-auto max-h-[210px] object-cover">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Unified Platform Ecosystem: Classes, Sections, & Attendance Sync</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 5: Complete School Digital Ecosystem -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="5">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Workflow & Integration</span>
+          <span class="text-slate-400 text-xs">Slide 05 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Complete School Digital Ecosystem</h2>
+          <div class="relative py-8">
+            <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-brand-500 to-emerald-800 hidden md:block"></div>
+            <div class="grid md:grid-cols-4 gap-6 relative">
+              <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative z-10 text-center">
+                <span class="text-xs font-bold text-brand-500 uppercase tracking-widest">Step 1</span>
+                <i class="fa-solid fa-building-columns text-2xl text-white my-3 block"></i>
+                <h4 class="font-bold text-white mb-1">Administration</h4>
+                <p class="text-xs text-slate-400">Set policies, billing structures, exam schedules, and broadcast campus updates.</p>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative z-10 text-center">
+                <span class="text-xs font-bold text-brand-500 uppercase tracking-widest">Step 2</span>
+                <i class="fa-solid fa-users-rectangle text-2xl text-white my-3 block"></i>
+                <h4 class="font-bold text-white mb-1">Teachers</h4>
+                <p class="text-xs text-slate-400">Mark attendance, log class behavior, record grades, and check off completed chapters.</p>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative z-10 text-center">
+                <span class="text-xs font-bold text-brand-500 uppercase tracking-widest">Step 3</span>
+                <i class="fa-solid fa-people-roof text-2xl text-white my-3 block"></i>
+                <h4 class="font-bold text-white mb-1">Parents</h4>
+                <p class="text-xs text-slate-400">Receive real-time attendance alerts, view billing statements, and check grades.</p>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl relative z-10 text-center">
+                <span class="text-xs font-bold text-brand-500 uppercase tracking-widest">Step 4</span>
+                <i class="fa-solid fa-user-graduate text-2xl text-white my-3 block"></i>
+                <h4 class="font-bold text-white mb-1">Students</h4>
+                <p class="text-xs text-slate-400">Benefit from timely support, academic transparency, and structured feedback loops.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Flow Concept: Unified information flow across administrators, classrooms, and families</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 6: Admin Portal Features -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="6">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Admin Portal</span>
+          <span class="text-slate-400 text-xs">Slide 06 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Admin Portal: Strategic Control</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">The central dashboard for principals and directors provides comprehensive control and visibility:</p>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-chart-line text-brand-500 mb-2"></i>
+                  <h4 class="font-bold text-white text-sm">Live KPIs</h4>
+                  <p class="text-xs text-slate-400">Attendance percentages, pass rates, and branch performance rankings.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-bell text-brand-500 mb-2"></i>
+                  <h4 class="font-bold text-white text-sm">Early Warning Flags</h4>
+                  <p class="text-xs text-slate-400">Flags students falling below 75% in academics, attendance, or behavior.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-check-double text-brand-500 mb-2"></i>
+                  <h4 class="font-bold text-white text-sm">Curriculum Auditor</h4>
+                  <p class="text-xs text-slate-400">Track chapter-wise teaching progress across classes.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-file-invoice-dollar text-brand-500 mb-2"></i>
+                  <h4 class="font-bold text-white text-sm">Fee Management</h4>
+                  <p class="text-xs text-slate-400">Reconcile outstanding invoice structures and unpaid fee balances.</p>
+                </div>
+              </div>
+            </div>
+            <div class="relative rounded-2xl border border-slate-800/60 bg-slate-950/40 p-2 overflow-hidden shadow-2xl">
+              <img src="slide6_admin.png" alt="Admin Portal Dashboard" class="w-full h-auto max-h-[320px] object-contain rounded-xl">
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Core Modules: Students, Teachers, Classes, Invoicing, Notice Board Broadcast</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 7: Admin Feature: Class & Section Control -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="7">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Admin Feature</span>
+          <span class="text-slate-400 text-xs">Slide 07 of 23</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Admin: Seamless Class & Section Control</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Principals can coordinate school layout, student rosters, and teacher schedules from a single interactive interface:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Dynamic Sections:</strong> Create sections (e.g. 10-A, Nursery-A) and custom layouts in one click.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Class Rosters:</strong> View student counts and edit student listings.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Teacher Mapping:</strong> Associate subject teachers directly to sections.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Central Registry:</strong> One-click onboarding for new student profiles.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="relative rounded-2xl border border-slate-800/60 bg-slate-950/40 p-2 overflow-hidden shadow-2xl">
+              <img src="slide4_admin.png" alt="Admin Portal Classes Panel" class="w-full h-auto max-h-[320px] object-contain rounded-xl">
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Module Focus: Class Mapping, Sections Configuration, Teacher Assignments</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 8: Admin Feature: Teacher Appraisals & Ratings -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="8">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Admin Feature</span>
+          <span class="text-slate-400 text-xs">Slide 08 of 23</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Admin: Teacher Reviews & Performance</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Ensure teaching quality and coordinate faculty reviews based on real-time academic and operational metrics:</p>
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-star-half-stroke text-brand-500 mb-2 text-lg"></i>
+                  <h4 class="font-bold text-white text-sm">Performance Ratings</h4>
+                  <p class="text-xs text-slate-400">Principal-driven teacher scorecard metrics based on classroom delivery feedback.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-clipboard-check text-brand-500 mb-2 text-lg"></i>
+                  <h4 class="font-bold text-white text-sm">Syllabus Auditor</h4>
+                  <p class="text-xs text-slate-400">Check chapter-wise teaching completion percentages vs. curriculum milestones.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-user-clock text-brand-500 mb-2 text-lg"></i>
+                  <h4 class="font-bold text-white text-sm">Attendance Logs</h4>
+                  <p class="text-xs text-slate-400">Monitor teacher check-in times and class attendance marking frequency.</p>
+                </div>
+                <div class="p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
+                  <i class="fa-solid fa-chart-line-up text-brand-500 mb-2 text-lg"></i>
+                  <h4 class="font-bold text-white text-sm">Class Performance</h4>
+                  <p class="text-xs text-slate-400">Correlate student average grade trends with teacher-assigned segments.</p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/40 border border-slate-800/80 p-6 rounded-2xl space-y-4 shadow-2xl">
+              <h4 class="text-white font-bold text-sm border-b border-slate-800 pb-2">Faculty Performance Scorecard Example</h4>
+              <div class="space-y-3">
+                <div class="flex justify-between items-center bg-slate-950/60 p-3 rounded-lg border border-slate-900">
+                  <div>
+                    <span class="text-xs text-white font-semibold">Shubham Kumar (Class 10-A)</span>
+                    <span class="block text-[10px] text-slate-400">Mathematics Dept</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xs text-brand-500 font-bold">4.8 / 5.0</span>
+                    <span class="block text-[10px] text-emerald-500">92% Syllabus Done</span>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-950/60 p-3 rounded-lg border border-slate-900">
+                  <div>
+                    <span class="text-xs text-white font-semibold">Shivam Mishra (Class 9-A)</span>
+                    <span class="block text-[10px] text-slate-400">Social Studies Dept</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xs text-brand-500 font-bold">4.5 / 5.0</span>
+                    <span class="block text-[10px] text-amber-500">80% Syllabus Done</span>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center bg-slate-950/60 p-3 rounded-lg border border-slate-900">
+                  <div>
+                    <span class="text-xs text-white font-semibold">Priya Sharma (Class 6-A)</span>
+                    <span class="block text-[10px] text-slate-400">Science Dept</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xs text-brand-500 font-bold">4.7 / 5.0</span>
+                    <span class="block text-[10px] text-emerald-500">89% Syllabus Done</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Module Focus: Syllabus Trackers, Teacher Scorecards, Administrative Checklists</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 9: Teacher Mobile App -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="7">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Teacher App</span>
+          <span class="text-slate-400 text-xs">Slide 07 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Teacher App: Smart Classrooms</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Empower teachers with mobile-first management tools, cutting administrative work and giving them back teaching time:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Rapid Attendance:</strong> Cycle student states (Present - Absent - Late) in seconds.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Grades Entry:</strong> Enter assessment grades directly linked to active syllabus chapters.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Behavior Log:</strong> Record student achievements and disciplinary flags.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Offline Mode:</strong> Work without internet; data auto-syncs when online.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="flex justify-center items-center">
+              <div class="relative max-w-[240px] rounded-[32px] border-4 border-slate-800 bg-slate-950 p-1 overflow-hidden shadow-2xl shadow-slate-950">
+                <img src="slide7_teacher.png" alt="Teacher Mobile App My Classes" class="w-full h-auto max-h-[320px] object-contain rounded-[28px]">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Features: Class Selection, Grade Book, Behavior Matrix, Offline Data Caching</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 8: Parent Mobile App -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="8">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Parent App</span>
+          <span class="text-slate-400 text-xs">Slide 08 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Parent App: Student Support</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Connect parents directly with their children's campus updates, building trust and engagement:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Multi-Sibling Toggle:</strong> View multiple children's profiles from a single login.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Safety & Status Updates:</strong> Instant alerts if a child is marked absent or late.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>3D Health Dashboard:</strong> Check Academics %, Punctuality %, and Behavior Scores.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Billing & Notices:</strong> View outstanding billing statements and official circulars.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="flex justify-center items-center">
+              <div class="relative max-w-[240px] rounded-[32px] border-4 border-slate-800 bg-slate-950 p-1 overflow-hidden shadow-2xl shadow-slate-950">
+                <img src="slide8_parent.png" alt="Parent Mobile App Dashboard" class="w-full h-auto max-h-[320px] object-contain rounded-[28px]">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Features: Multi-Child Dashboard, Term Report Cards, Behavior timeline feed, Notices</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 11: Mobile Apps: Communication & Sync -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="11">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">App Features</span>
+          <span class="text-slate-400 text-xs">Slide 11 of 23</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Mobile Apps: Dynamic Sync & Broadcasts</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Empower parents and teachers to stay aligned on curriculum and classroom updates:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Classroom Broadcasts:</strong> Teachers broadcast daily homework, classwork, and class reminders.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Instant Notifications:</strong> Receive real-time push alerts for attendance changes, notice board circulars, and fee invoices.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Digital Sign-Off:</strong> Parents view academic report cards and sign off digitally via parent portal.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-circle-check text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Offline Sync:</strong> Teachers log grades and notes offline; they sync automatically when online.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 p-6 rounded-2xl space-y-4 shadow-2xl">
+              <h4 class="text-white font-bold text-center text-sm border-b border-slate-800 pb-2">Sample Classroom Broadcast Feed</h4>
+              <div class="p-3 bg-slate-950/80 border border-slate-900 rounded-xl">
+                <div class="flex justify-between text-[10px] text-brand-500 font-bold mb-1">
+                  <span>CLASSWORK & HOMEWORK</span>
+                  <span>TODAY 2:15 PM</span>
+                </div>
+                <p class="text-xs text-white font-semibold">Mathematics: Class 10-A</p>
+                <p class="text-[11px] text-slate-400">Chapters 4 (Quadratic Equations) class exercises completed. Homework: Solve Ex 4.2 Questions 1-5 in your workbook.</p>
+              </div>
+              <div class="p-3 bg-slate-950/80 border border-slate-900 rounded-xl">
+                <div class="flex justify-between text-[10px] text-emerald-500 font-bold mb-1">
+                  <span>EXAM NOTIFICATION</span>
+                  <span>YESTERDAY</span>
+                </div>
+                <p class="text-xs text-white font-semibold">Science: Weekly assessment</p>
+                <p class="text-[11px] text-slate-400">Next Friday's weekly quiz will cover Chapter 3 (Metals & Non-metals). Prepare worksheets distributed in class.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Features: Broadcasts Feed, Homework Uploads, Push Notifications, Offline Mode</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 12: Attendance System -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="9">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Attendance System</span>
+          <span class="text-slate-400 text-xs">Slide 09 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Real-Time, Error-Free Attendance</h2>
+          <div class="grid md:grid-cols-2 gap-8">
+            <div class="space-y-6">
+              <p class="text-slate-300">Sikshalaya replaces manual rosters with a synchronized, real-time tracking system:</p>
+              <div class="space-y-4">
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-clock"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">3-State Attendance</h4>
+                    <p class="text-xs text-slate-400">Classify student status: Present (green), Absent (red), and Late (yellow).</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-user-clock"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Punctuality Score Integration</h4>
+                    <p class="text-xs text-slate-400">Late check-ins automatically calculate as half-present, updating punctuality scores.</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-arrow-rotate-left"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Digital Auditing</h4>
+                    <p class="text-xs text-slate-400">Access searchable monthly records for compliance reporting and regional audits.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 p-6 rounded-2xl flex flex-col justify-center">
+              <h4 class="text-white font-bold mb-4 text-center">Live Sync in Under 30 Seconds</h4>
+              <div class="flex justify-between items-center bg-slate-950/40 p-4 border border-slate-800 rounded-xl mb-4">
+                <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-mobile-screen text-brand-500 mr-2"></i> Marked on Mobile App</span>
+                <span class="text-xs text-slate-400"><i class="fa-solid fa-arrow-right"></i></span>
+                <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-cloud-arrow-up text-brand-500 mr-2"></i> Updated in Cloud</span>
+              </div>
+              <div class="flex justify-between items-center bg-slate-950/40 p-4 border border-slate-800 rounded-xl">
+                <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-laptop text-brand-500 mr-2"></i> Visible to Principal</span>
+                <span class="text-xs text-slate-400"><i class="fa-solid fa-arrow-right"></i></span>
+                <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-bell text-brand-500 mr-2"></i> Sent to Parent App</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Focus Area: Instant safety notifications and accurate rosters</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 10: Real-Time Notifications -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="10">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Notice Board & Alerts</span>
+          <span class="text-slate-400 text-xs">Slide 10 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Real-Time Mobile Notifications</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-6">
+              <p class="text-slate-300">Replace slow SMS channels and papers with targeted push notifications:</p>
+              <div class="space-y-4">
+                <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl">
+                  <h4 class="font-bold text-white text-sm"><i class="fa-solid fa-bullseye text-brand-500 mr-2"></i> Audience Targeting</h4>
+                  <p class="text-xs text-slate-400">Target updates specifically to Teachers, Parents, or school-wide.</p>
+                </div>
+                <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl">
+                  <h4 class="font-bold text-white text-sm"><i class="fa-solid fa-circle-exclamation text-brand-500 mr-2"></i> Priority Levels</h4>
+                  <p class="text-xs text-slate-400">Set High, Medium, or Low priorities. High-priority announcements stay at the top of feeds.</p>
+                </div>
+                <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl">
+                  <h4 class="font-bold text-white text-sm"><i class="fa-solid fa-eye text-brand-500 mr-2"></i> Read-Receipt Tracking</h4>
+                  <p class="text-xs text-slate-400">Check which users have opened and read critical announcements.</p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 p-6 rounded-2xl space-y-4">
+              <h4 class="text-white font-bold text-center">Sample Smart Alerts</h4>
+              <div class="p-4 bg-slate-950/80 border border-slate-800 rounded-xl">
+                <div class="flex justify-between text-xs text-brand-500 font-bold mb-1">
+                  <span>SAFETY WARNING</span>
+                  <span>JUST NOW</span>
+                </div>
+                <p class="text-xs text-slate-300 font-semibold">Student Rakesh Sharma is marked ABSENT from Class 9-A without prior notice.</p>
+              </div>
+              <div class="p-4 bg-slate-950/80 border border-slate-800 rounded-xl">
+                <div class="flex justify-between text-xs text-amber-500 font-bold mb-1">
+                  <span>NOTICE BOARD</span>
+                  <span>10 MINS AGO</span>
+                </div>
+                <p class="text-xs text-slate-300 font-semibold">Final Term Exams schedules have been published. Review timetables in the app.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Focus Area: Instant safety, exam schedules, and emergency notifications</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 11: Reports & Analytics -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="11">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Data & Insights</span>
+          <span class="text-slate-400 text-xs">Slide 11 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Reports & Academic Analytics</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-4">
+              <p class="text-slate-300">Turn daily school data into actionable reports to audit classroom quality and student success:</p>
+              <ul class="space-y-3">
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-chart-simple text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Attendance Trends:</strong> Track 30-day attendance metrics to spot seasonal drop-offs.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-chart-simple text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Subject-Wise Performance:</strong> Compare pass rates and class averages across subjects.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-chart-simple text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Curriculum Auditing:</strong> Track which classes are on schedule with syllabus completion.</span>
+                </li>
+                <li class="flex items-start space-x-3">
+                  <i class="fa-solid fa-chart-simple text-brand-500 mt-1"></i>
+                  <span class="text-slate-300"><strong>Comprehensive Export:</strong> Export grades, attendance, and fee sheets to CSV with one click.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="relative rounded-2xl border border-slate-800/60 bg-slate-950/40 p-2 overflow-hidden shadow-2xl">
+              <img src="slide11_analytics.png" alt="Branch Analytics Dashboard" class="w-full h-auto max-h-[320px] object-contain rounded-xl">
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Features: Class Rankings, Grade Cutoffs, Attendance Logs, Syllabus Tracking</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 12: Benefits For School Management -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="12">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Leadership Value</span>
+          <span class="text-slate-400 text-xs">Slide 12 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Benefits for School Management</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex items-start space-x-4">
+              <div class="h-10 w-10 bg-brand-900/30 border border-brand-500/30 rounded-xl flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-diagram-project"></i></div>
+              <div>
+                <h4 class="font-bold text-white mb-1">Multi-School Control</h4>
+                <p class="text-xs text-slate-400">Monitor multiple branches from a single login, checking accounts, enrollment, and staff metrics.</p>
+              </div>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex items-start space-x-4">
+              <div class="h-10 w-10 bg-brand-900/30 border border-brand-500/30 rounded-xl flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-leaf"></i></div>
+              <div>
+                <h4 class="font-bold text-white mb-1">Paperless Operations</h4>
+                <p class="text-xs text-slate-400">Save on printing costs by digitizing student registers, notice sheets, and report card files.</p>
+              </div>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex items-start space-x-4">
+              <div class="h-10 w-10 bg-brand-900/30 border border-brand-500/30 rounded-xl flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-brain"></i></div>
+              <div>
+                <h4 class="font-bold text-white mb-1">Data-Driven Decisions</h4>
+                <p class="text-xs text-slate-400">Track real-time trends instead of guessing, making decisions with verified data.</p>
+              </div>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl flex items-start space-x-4">
+              <div class="h-10 w-10 bg-brand-900/30 border border-brand-500/30 rounded-xl flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-user-shield"></i></div>
+              <div>
+                <h4 class="font-bold text-white mb-1">Clear Accountability</h4>
+                <p class="text-xs text-slate-400">Maintain clear audits of grade entries, attendance registers, and teacher logs.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Oversight Value: Consolidated branch profiles and staff checklists</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 13: Benefits For Teachers -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="13">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Teacher Value</span>
+          <span class="text-slate-400 text-xs">Slide 13 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Benefits for Teachers</h2>
+          <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div class="space-y-6">
+              <p class="text-slate-300">Sikshalaya is built to reduce daily administrative workloads so teachers can focus on their students:</p>
+              <div class="space-y-4">
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-file-shield"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Reduced Paperwork</h4>
+                    <p class="text-xs text-slate-400">No need to manually calculate grade averages or check off physical registers.</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-mobile-retro"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Fast Mobile Grading</h4>
+                    <p class="text-xs text-slate-400">Enter grades on your phone, linking them directly to the active syllabus.</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-message"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Fewer Repetitive Updates</h4>
+                    <p class="text-xs text-slate-400">Share behavioral logs and grades instantly without holding meetings.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-center items-center">
+              <div class="relative max-w-[240px] rounded-[32px] border-4 border-slate-800 bg-slate-950 p-1 overflow-hidden shadow-2xl shadow-slate-950">
+                <img src="slide13_teacher_marks.png" alt="Teacher Mobile App Grading History" class="w-full h-auto max-h-[320px] object-contain rounded-[28px]">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Efficiency Focus: Fast attendance marking and mobile grade submissions</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 14: Benefits For Parents -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="14">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Parent Value</span>
+          <span class="text-slate-400 text-xs">Slide 14 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Benefits for Parents</h2>
+          <div class="grid md:grid-cols-2 gap-8">
+            <div class="space-y-6">
+              <p class="text-slate-300">Providing parents with transparency builds trust and strengthens their engagement in their child's education:</p>
+              <div class="space-y-4">
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-shield-heart"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Real-time Safety Updates</h4>
+                    <p class="text-xs text-slate-400">Receive instant push notifications as soon as your child arrives or is marked absent.</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-chart-line-up"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Transparent Progress Tracking</h4>
+                    <p class="text-xs text-slate-400">Check grades and rankings in the app as soon as they are approved.</p>
+                  </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                  <div class="h-8 w-8 bg-brand-900/30 border border-brand-500/30 rounded-lg flex items-center justify-center text-brand-500 shrink-0"><i class="fa-solid fa-credit-card"></i></div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Simple Fee Tracking</h4>
+                    <p class="text-xs text-slate-400">View outstanding balances and itemized invoices, reducing payment delays.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+              <div class="text-center py-4">
+                <i class="fa-solid fa-users text-4xl text-brand-500 mb-2"></i>
+                <h4 class="text-lg font-bold text-white">Strong Parent Relationships</h4>
+                <p class="text-xs text-slate-400 mt-1">Real-time behavior updates connect home discipline with classroom rules.</p>
+              </div>
+              <div class="p-4 bg-slate-950/60 border border-slate-800/80 rounded-xl text-center text-xs text-slate-300">
+                "Our parent satisfaction rates increased by 40% in the first quarter of using the app."
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Engagement Focus: Live dashboards, billing statements, and safety notifications</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 15: Benefits For Students -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="15">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Student Value</span>
+          <span class="text-slate-400 text-xs">Slide 15 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Benefits for Students</h2>
+          <div class="grid md:grid-cols-3 gap-6">
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
+              <i class="fa-solid fa-kit-medical text-3xl text-brand-500 mb-4 block"></i>
+              <h4 class="font-bold text-white mb-2">Early Academic Support</h4>
+              <p class="text-xs text-slate-400">The underperformer flagging system ensures struggling students get support before term exams.</p>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
+              <i class="fa-solid fa-scale-balanced text-3xl text-brand-500 mb-4 block"></i>
+              <h4 class="font-bold text-white mb-2">Fair Evaluations</h4>
+              <p class="text-xs text-slate-400">Standardized logs for positive actions and behavioral flags ensure objective grading.</p>
+            </div>
+            <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
+              <i class="fa-solid fa-bullseye text-3xl text-brand-500 mb-4 block"></i>
+              <h4 class="font-bold text-white mb-2">Clear Progress Metrics</h4>
+              <p class="text-xs text-slate-400">Students see their class standing and academic scores clearly, helping them set growth goals.</p>
+            </div>
+          </div>
+          <div class="mt-6 p-4 bg-slate-900 border border-slate-800 rounded-xl text-center text-xs text-slate-300">
+            <i class="fa-solid fa-square-poll-vertical text-brand-500 mr-2"></i> Transparent grading encourages students to take ownership of their attendance and academics.
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Focus Area: Early warnings, transparent grading, and student development</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 16: Why Schools Love This Platform -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="16">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Platform Advantages</span>
+          <span class="text-slate-400 text-xs">Slide 16 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Why Schools Choose Our Platform</h2>
+          <div class="grid md:grid-cols-2 gap-8">
+            <div class="space-y-4">
+              <div class="flex items-start space-x-3">
+                <i class="fa-solid fa-check text-brand-500 mt-1"></i>
+                <p class="text-slate-300 text-sm"><strong>A Single Source of Truth:</strong> Replaces isolated registers, spreadsheets, and messaging portals with one system.</p>
+              </div>
+              <div class="flex items-start space-x-3">
+                <i class="fa-solid fa-check text-brand-500 mt-1"></i>
+                <p class="text-slate-300 text-sm"><strong>Designed for Real-World Classrooms:</strong> Fast mobile tools that work offline for busy teachers.</p>
+              </div>
+              <div class="flex items-start space-x-3">
+                <i class="fa-solid fa-check text-brand-500 mt-1"></i>
+                <p class="text-slate-300 text-sm"><strong>Proactive Support:</strong> Flags academic, attendance, and behavioral issues at a 75% threshold.</p>
+              </div>
+            </div>
+            <div class="space-y-4">
+              <div class="flex items-start space-x-3">
+                <i class="fa-solid fa-check text-brand-500 mt-1"></i>
+                <p class="text-slate-300 text-sm"><strong>Dynamic Grading:</strong> Dynamic CCE-style reports, ranking engines, and automated grade calculations.</p>
+              </div>
+              <div class="flex items-start space-x-3">
+                <i class="fa-solid fa-check text-brand-500 mt-1"></i>
+                <p class="text-slate-300 text-sm"><strong>Enterprise-Grade Security:</strong> Secure databases with role-based permissions to protect student privacy.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Advantage Focus: Unified operations, offline sync, and student tracking</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 17: Future Roadmap -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="17">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Future Scaling</span>
+          <span class="text-slate-400 text-xs">Slide 17 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-6">Sikshalaya Future Roadmap</h2>
+          <p class="text-slate-300 mb-8 max-w-2xl">A scalable platform designed to grow with your school. Upcoming premium modules include:</p>
+          <div class="grid md:grid-cols-4 gap-4">
+            <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-center">
+              <i class="fa-solid fa-wallet text-xl text-brand-500 mb-2 block"></i>
+              <h4 class="font-bold text-white text-sm">In-App Fee Payments</h4>
+              <p class="text-[10px] text-slate-400 mt-1">Allow parents to pay fees directly in the mobile app.</p>
+            </div>
+            <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-center">
+              <i class="fa-solid fa-bus text-xl text-brand-500 mb-2 block"></i>
+              <h4 class="font-bold text-white text-sm">GPS Transport Tracking</h4>
+              <p class="text-[10px] text-slate-400 mt-1">Live bus route tracking for parents and admins.</p>
+            </div>
+            <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-center">
+              <i class="fa-solid fa-calendar-check text-xl text-brand-500 mb-2 block"></i>
+              <h4 class="font-bold text-white text-sm">Exam Scheduling</h4>
+              <p class="text-[10px] text-slate-400 mt-1">Publish schedules and answer key files in the app.</p>
+            </div>
+            <div class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-center">
+              <i class="fa-solid fa-cube text-xl text-brand-500 mb-2 block"></i>
+              <h4 class="font-bold text-white text-sm">Facilities Modules</h4>
+              <p class="text-[10px] text-slate-400 mt-1">Hostel, Library, and Campus Inventory tracking.</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Roadmap Modules: Payment Gateway integration, GPS Bus logs, AI Academic insights</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 18: Return On Investment -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="18">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Business ROI</span>
+          <span class="text-slate-400 text-xs">Slide 18 of 20</span>
+        </div>
+        <div class="my-auto">
+          <h2 class="text-3xl font-display font-bold text-white mb-8">Return on Investment (ROI)</h2>
+          <div class="grid md:grid-cols-4 gap-6">
+            <div class="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+              <span class="text-3xl font-display font-extrabold text-brand-500 block mb-2">-80%</span>
+              <h4 class="font-bold text-white text-sm">Printing Costs</h4>
+              <p class="text-xs text-slate-400 mt-1">Digitize rosters, forms, and term report sheets.</p>
+            </div>
+            <div class="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+              <span class="text-3xl font-display font-extrabold text-brand-500 block mb-2">-100%</span>
+              <h4 class="font-bold text-white text-sm">Bulk SMS Charges</h4>
+              <p class="text-xs text-slate-400 mt-1">Switch to free in-app mobile push alerts.</p>
+            </div>
+            <div class="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+              <span class="text-3xl font-display font-extrabold text-brand-500 block mb-2">+15%</span>
+              <h4 class="font-bold text-white text-sm">Fee Recovery Rate</h4>
+              <p class="text-xs text-slate-400 mt-1">Reconcile overdue bills and trace balances.</p>
+            </div>
+            <div class="p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center">
+              <span class="text-3xl font-display font-extrabold text-brand-500 block mb-2">-20 Hrs</span>
+              <h4 class="font-bold text-white text-sm">Staff Hours / Wk</h4>
+              <p class="text-xs text-slate-400 mt-1">Automate calculations and reports compiling.</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>ROI Focus: Reducing print costs, SMS charges, and administrative workloads</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+      <!-- Slide 19: Vision -->
+      <section class="slide-card bg-slate-950/40 backdrop-blur-md border border-slate-800/60 rounded-3xl p-12 min-h-[580px] hidden flex flex-col justify-between shadow-2xl" data-slide="19">
+        <div class="flex justify-between items-start">
+          <span class="text-brand-500 font-display tracking-widest text-xs uppercase font-semibold">Institutional Future</span>
+          <span class="text-slate-400 text-xs">Slide 19 of 20</span>
+        </div>
+        <div class="my-auto text-center max-w-3xl mx-auto space-y-6">
+          <i class="fa-solid fa-compass-drafting text-4xl text-brand-500 mb-2"></i>
+          <h2 class="text-4xl font-display font-bold text-white">Shaping the Future of Education</h2>
+          <p class="text-lg text-slate-300">Our vision is to help schools transition into fully modern digital campuses. We want to remove administrative burdens so teachers can focus on teaching, give parents peace of mind, and help administrators run their campuses with clarity and confidence.</p>
+          <div class="w-16 h-0.5 bg-brand-500 mx-auto my-4"></div>
+          <p class="text-sm text-slate-400 italic">"The digital transformation of your school is more than an upgrade—it is a foundation for institutional growth."</p>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/40 pt-6">
+          <span>Vision: Modern campuses built on efficiency and safety</span>
+          <span>Sikshalaya Enterprise Solutions</span>
+        </div>
+      </section>
+
+
+
+    </div>
+  </main>
+
+  <!-- Bottom Navigation & Controls (No Print) -->
+  <footer class="no-print w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between border-t border-slate-800/40">
+    <div class="flex items-center space-x-4">
+      <button onclick="prevSlide()" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 rounded-xl flex items-center justify-center border border-slate-700 transition-all">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+      <span class="text-sm font-semibold text-slate-400" id="slideIndicator">1 / 20</span>
+      <button onclick="nextSlide()" class="h-10 w-10 bg-slate-800 hover:bg-slate-700 rounded-xl flex items-center justify-center border border-slate-700 transition-all">
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+    
+    <div class="flex items-center space-x-4">
+      <span class="text-xs text-slate-500">Keyboard shortcuts: [←] Prev | [→] Next</span>
+    </div>
+  </footer>
+
+  <!-- Speaker Notes Modal Overlay (No Print) -->
+  <div id="notesDrawer" class="no-print fixed inset-y-0 right-0 w-[450px] bg-slate-950/95 border-l border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+      <h3 class="font-display font-bold text-lg text-brand-500 flex items-center space-x-2">
+        <i class="fa-solid fa-clipboard-user text-brand-500"></i>
+        <span>Speaker Script</span>
+      </h3>
+      <button onclick="toggleNotes()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-6 space-y-6" id="notesContentContainer">
+      <!-- Injected dynamically -->
+    </div>
+  </div>
+
+  <script>
+    // Speaker scripts database matching each slide
+    const speakerNotes = {
+      1: "Good morning, everyone. Thank you for your time today. We are here to talk about Sikshalaya—a platform built not just to manage schools, but to transform how they operate. Our mission is simple: to unify school leadership, teachers, parents, and students into a single, real-time ecosystem. Today, we'll look at the inefficiencies dragging down campus growth, and how Sikshalaya replaces them with seamless digital operations that protect your revenue, save your teachers time, and give parents absolute peace of mind.",
+      2: "Let's be honest about daily campus operations. Administrators spend hours reconciling registers, and teachers spend up to 10 minutes per class just marking attendance. If a student is absent, it often takes hours—sometimes days—for parents to find out. When reports are needed for board audits, staff must manually pull records from folders. This manual overhead creates blind spots, slows down decisions, and takes teachers away from what they do best: teaching.",
+      3: "Continuing with manual operations isn't free—it carries a heavy financial and operational cost. When teachers spend hours entering the same grades into both a register and an Excel file, that is lost instructional time. When report cards take days to compile, it drains admin resources. Worse, when safety alerts are delayed, it damages parent trust. In a competitive market, parent dissatisfaction leads directly to enrollment drops and lost revenue.",
+      4: "Sikshalaya is an all-in-one system designed to solve these problems. It replaces multiple fragmented tools with a single, synchronized database. The Admin Portal gives leadership birds-eye control over the school. The Teacher App takes administrative tasks and puts them on a mobile interface that works even offline. And the Parent App brings parents into the loop, providing updates on their child's attendance, grades, and behavior.",
+      5: "Sikshalaya keeps every layer of your school community in sync. When an administrator posts a notice, it goes directly to parents and teachers. When a teacher marks a student absent, the parent receives an alert within seconds. When grades are entered, the system calculates class ranks, updates early-warning flags, and updates the child's academic dashboard. It is a continuous loop of collaboration.",
+      6: "The Admin Portal is the brain of your campus. When you log in, you see key metrics: today's attendance, your branch rank, and outstanding fees. The 'Needs Attention' tab automatically highlights students who are struggling or regularly late, allowing you to intervene early. You can also track syllabus completion by subject, ensuring that teachers are on schedule.",
+      7: "To run a school effectively, administrators need fine-grained control over classes, section structures, and student assignments. With our Class and Section Control panel, principals can establish new grades, split sections, and assign class teachers in seconds. It provides an immediate visual of section enrollments and makes roster updates instant, saving days of schedule planning.",
+      8: "Sikshalaya elevates leadership's ability to maintain high academic standards. The Teacher Review and Appraisals dashboard compiles syllabus completion percentages, principal-driven classroom evaluations, and grade outcomes. Administrators can review active scorecards to ensure consistent educational quality across all sections.",
+      9: "Teachers are often overwhelmed by administrative paperwork. The Teacher App fixes this. Taking attendance now takes less than a minute. Marks are entered directly into the app, eliminating the need to transcribe them later. If the school Wi-Fi goes down, the app saves everything locally and syncs automatically when the connection returns. It gives teachers their time back so they can focus on teaching.",
+      10: "Parents want to be involved in their children's education, but work schedules make it difficult. The Parent App provides a real-time window into their child's day. They can see their child's attendance, review graded tests, check outstanding fees, and log behavioral feedback as it happens. By providing this level of transparency, you build trust and improve parent satisfaction.",
+      11: "Classroom collaboration shouldn't be fragmented across paper sheets or chaotic WhatsApp groups. Our dynamic communication engine integrates classroom homework broadcasts, real-time push notification updates, and digital sign-offs for report cards. It is a unified hub for school operations.",
+      12: "Sikshalaya's attendance system does more than just take attendance—it monitors student punctuality. If a student is late, it calculates that as half-present and updates their punctuality score. The instant sync feature means that if a student skips school, parents are notified within seconds. This protects student safety and reduces the school's liability.",
+      13: "Communicating with parents shouldn't rely on paper circulars or messy WhatsApp groups. With our Notice Board, you can draft an announcement in the Admin Portal, target it to parents, and send it as a push notification instantly. You can set priorities, add expiration dates, and even track read-receipts to see who has viewed important safety notices.",
+      14: "Sikshalaya turns daily school data into actionable reports. The Admin Dashboard shows you 30-day attendance trends, helping you spot issues early. You can review subject-wise pass rates to see which classes are struggling, and audit syllabus progress to ensure teachers are on track. Every report can be exported to CSV with one click.",
+      15: "For Owners, Directors, and Principals, Sikshalaya provides control and clarity. If you run multiple branches, you can compare performance metrics from one dashboard. You reduce paper waste, save money on printing, and gain clear visibility into your school's operations. The system helps you make decisions based on real-time data.",
+      16: "A happy teacher is a better teacher. When we reduce administrative burdens, we give teachers time to focus on student success. With the Teacher App, they can mark attendance in seconds and enter marks on their phone. It removes repetitive tasks and lets them focus on instructional design and classroom management.",
+      17: "Parents love this platform because it provides transparency. They don't have to wait for parent-teacher meetings to know if their child is struggling or skipping class. Real-time safety alerts and progress tracking give them peace of mind, helping build a stronger relationship between the school and the home.",
+      18: "Students perform better when expectations are clear and support is accessible. The platform's automated flagging system ensures that struggling students get support early. Behavior scoring provides fair, objective logs. This transparency encourages students to take ownership of their attendance and academic performance.",
+      19: "Sikshalaya stands out because it is built for real-world school operations. It is a single, unified database that works offline, flags struggling students automatically, and generates report cards with one click. It provides the level of security and efficiency that modern educational institutions require.",
+      20: "Sikshalaya is built to grow with your school. Our roadmap includes in-app fee payments, live GPS transport tracking for safety, and future modules for managing campus facilities like libraries and hostels. Investing in our platform means choosing a solution that scales as your needs evolve.",
+      21: "Sikshalaya pays for itself. By going paperless, you save on printing costs. By using push notifications, you eliminate bulk SMS charges. Automated billing logs recover outstanding fees faster, and automated report card generation saves staff hours. Most importantly, improved student safety and academic support protect your school's enrollment revenues.",
+      22: "Our vision is to help schools transition into fully modern digital campuses. We want to remove administrative burdens so teachers can focus on teaching, give parents peace of mind, and help administrators run their campuses with clarity and confidence. We invite you to join us in shaping the future of education."
+    };
+
+    const slideTitles = [
+      "1. Title Page",
+      "2. Current School Reality",
+      "3. Cost of Inaction",
+      "4. The Unified Solution",
+      "5. The Digital Ecosystem",
+      "6. Admin Portal Features",
+      "7. Admin: Class & Section Control",
+      "8. Admin: Teacher Appraisals & Ratings",
+      "9. Teacher Mobile App",
+      "10. Parent Mobile App",
+      "11. Mobile Apps: Sync & Broadcasts",
+      "12. Core Attendance Module",
+      "13. Real-time Alerts Feed",
+      "14. Reports & Analytics",
+      "15. Benefits: Management",
+      "16. Benefits: Teachers",
+      "17. Benefits: Parents",
+      "18. Benefits: Students",
+      "19. Key Advantages",
+      "20. Future Expansion Roadmap",
+      "21. Financial ROI Model",
+      "22. Strategic Vision"
+    ];
+
+    let currentSlide = 1;
+    const totalSlides = 22;
+
+    // Load active slide from URL hash if present
+    if (window.location.hash) {
+      const hashSlide = parseInt(window.location.hash.replace('#slide-', ''), 10);
+      if (hashSlide >= 1 && hashSlide <= totalSlides) {
+        currentSlide = hashSlide;
+      }
+    }
+
+    // Generate Side Index
+    const indexContainer = document.getElementById('indexContainer');
+    slideTitles.forEach((title, i) => {
+      const idx = i + 1;
+      const btn = document.createElement('button');
+      btn.className = `w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center space-x-3 transition-all ${idx === currentSlide ? 'bg-brand-600 text-white font-semibold' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`;
+      btn.id = `index-btn-${idx}`;
+      btn.onclick = () => jumpToSlide(idx);
+      btn.innerHTML = `<span class="h-5 w-5 rounded-md flex items-center justify-center border ${idx === currentSlide ? 'border-brand-400 bg-brand-700/50' : 'border-slate-700'} text-xs shrink-0">${idx}</span> <span class="truncate">${title}</span>`;
+      indexContainer.appendChild(btn);
+    });
+
+    function updateSlides() {
+      // Toggle visibility
+      document.querySelectorAll('.slide-card').forEach(card => {
+        const slideNum = parseInt(card.getAttribute('data-slide'), 10);
+        if (slideNum === currentSlide) {
+          card.classList.remove('hidden');
+          card.classList.add('flex', 'slide-active');
+        } else {
+          card.classList.add('hidden');
+          card.classList.remove('flex', 'slide-active');
+        }
+      });
+
+      // Update counters & hash
+      document.getElementById('slideIndicator').innerText = `${currentSlide} / ${totalSlides}`;
+      window.location.hash = `slide-${currentSlide}`;
+
+      // Update index highlights
+      for (let i = 1; i <= totalSlides; i++) {
+        const btn = document.getElementById(`index-btn-${i}`);
+        const indicatorSpan = btn.querySelector('span');
+        if (i === currentSlide) {
+          btn.className = "w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center space-x-3 transition-all bg-brand-600 text-white font-semibold";
+          indicatorSpan.className = "h-5 w-5 rounded-md flex items-center justify-center border border-brand-400 bg-brand-700/50 text-xs shrink-0";
+        } else {
+          btn.className = "w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center space-x-3 transition-all text-slate-400 hover:bg-slate-800/60 hover:text-slate-200";
+          indicatorSpan.className = "h-5 w-5 rounded-md flex items-center justify-center border border-slate-700 text-xs shrink-0";
+        }
+      }
+
+      // Update Speaker Notes Content
+      const notesContainer = document.getElementById('notesContentContainer');
+      notesContainer.innerHTML = `
+        <div>
+          <span class="text-xs text-brand-500 font-bold uppercase tracking-wider block mb-1">Active Slide: ${currentSlide} of ${totalSlides}</span>
+          <h4 class="text-md font-bold text-white mb-3">${slideTitles[currentSlide - 1]}</h4>
+          <p class="text-sm text-slate-300 leading-relaxed bg-slate-900 border border-slate-800 p-4 rounded-xl italic">
+            "${speakerNotes[currentSlide]}"
+          </p>
+        </div>
+        <div class="pt-4 border-t border-slate-800">
+          <h5 class="text-xs text-slate-400 font-bold uppercase mb-2">Presentation Tips</h5>
+          <ul class="text-xs text-slate-500 space-y-2 list-disc pl-4">
+            <li>Keep eye contact; let the visuals on the screen support your narrative rather than reading them word-for-word.</li>
+            <li>If pitching to a School Owner, focus on the <strong>ROI Slide</strong> and the fee collection tracking.</li>
+            <li>If speaking to a Principal, emphasize the <strong>Attendance Live Sync</strong> and report card generation workflows.</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        updateSlides();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateSlides();
+      }
+    }
+
+    function jumpToSlide(num) {
+      if (num >= 1 && num <= totalSlides) {
+        currentSlide = num;
+        updateSlides();
+        // Auto-close index on mobile/normal view for neatness
+        document.getElementById('slideIndex').classList.add('-translate-x-full');
+      }
+    }
+
+    function toggleIndex() {
+      const idx = document.getElementById('slideIndex');
+      idx.classList.toggle('-translate-x-full');
+    }
+
+    // Dynamic Slide Card initialization to ensure the attributes and header indicators are in sync with DOM structure
+    document.querySelectorAll('.slide-card').forEach((card, idx) => {
+      const slideNum = idx + 1;
+      card.setAttribute('data-slide', slideNum);
+      const headerSpan = card.querySelector('.flex.justify-between.items-start span:last-child');
+      if (headerSpan) {
+        headerSpan.innerText = `Slide ${String(slideNum).padStart(2, '0')} of ${totalSlides}`;
+      }
+    });
+
+    function toggleNotes() {
+      const drawer = document.getElementById('notesDrawer');
+      drawer.classList.toggle('translate-x-full');
+    }
+
+    // Keyboard Listeners
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Space') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'Escape') {
+        document.getElementById('slideIndex').classList.add('-translate-x-full');
+        document.getElementById('notesDrawer').classList.add('translate-x-full');
+      }
+    });
+
+    // Initialize Page
+    updateSlides();
+  </script>
+</body>
+</html>

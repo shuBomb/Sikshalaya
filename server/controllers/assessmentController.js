@@ -185,6 +185,22 @@ exports.create = async (req, res, next) => {
     }
 
     const assessment = await Assessment.create(data)
+
+    if (cls) {
+      try {
+        const { notifyAssessmentScheduled } = require('../services/parentNotificationService')
+        await notifyAssessmentScheduled({
+          classId: cls.id,
+          assessmentId: assessment.id,
+          title: assessment.title,
+          subjectId: assessment.subjectId,
+          dueDate: assessment.conductedOn || assessment.createdAt
+        })
+      } catch (err) {
+        console.error('Failed to trigger parent assessment scheduled notification:', err)
+      }
+    }
+
     res.status(201).json({ success: true, data: assessment })
   } catch (err) { next(err) }
 }
@@ -278,6 +294,23 @@ exports.submit = async (req, res, next) => {
     const marks = await Mark.findAll({ where: { assessmentId: assessment.id } })
     marks.forEach(m => recomputeStudentMetrics(m.studentId, assessment.schoolId).catch(console.error))
 
+    // Trigger parent notifications for published results
+    try {
+      const { notifyResultPublished } = require('../services/parentNotificationService')
+      for (const m of marks) {
+        await notifyResultPublished({
+          studentId: m.studentId,
+          assessmentId: assessment.id,
+          score: m.isAbsent ? 0 : m.marksObtained || 0,
+          maxMarks: assessment.maxMarks || 100,
+          subjectId: assessment.subjectId,
+          title: assessment.title
+        })
+      }
+    } catch (err) {
+      console.error('Failed to trigger result published notifications:', err)
+    }
+
     try {
       const { logActivity } = require('../services/activityService')
       const label = assessment.name || assessment.type
@@ -298,7 +331,28 @@ exports.publish = async (req, res, next) => {
     }
 
     const where = { schoolId, termId, classNum, type: 'term_exam', status: 'completed' }
+    const assessmentsToPublish = await Assessment.findAll({ where })
     const updated = await Assessment.update({ status: 'published' }, { where })
+
+    // Trigger parent notifications for published term exam results
+    try {
+      const { notifyResultPublished } = require('../services/parentNotificationService')
+      for (const ass of assessmentsToPublish) {
+        const marks = await Mark.findAll({ where: { assessmentId: ass.id } })
+        for (const m of marks) {
+          await notifyResultPublished({
+            studentId: m.studentId,
+            assessmentId: ass.id,
+            score: m.isAbsent ? 0 : m.marksObtained || 0,
+            maxMarks: ass.maxMarks || 100,
+            subjectId: ass.subjectId,
+            title: ass.title
+          })
+        }
+      }
+    } catch (err) {
+      console.error('Failed to trigger publish results notifications:', err)
+    }
 
     try {
       const { logActivity } = require('../services/activityService')

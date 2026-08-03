@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sikshalaya/features/notifications/presentation/providers/notifications_providers.dart';
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({required this.child, super.key});
 
   final Widget child;
@@ -9,7 +11,10 @@ class HomeShell extends StatelessWidget {
   static const tabs = [
     _ShellTab(label: 'Dashboard', icon: Icons.home_outlined, route: '/home'),
     _ShellTab(label: 'Classes', icon: Icons.book_outlined, route: '/classes'),
-    _ShellTab(label: 'Notifications', icon: Icons.notifications_outlined, route: '/notifications'),
+    _ShellTab(
+        label: 'Notifications',
+        icon: Icons.notifications_outlined,
+        route: '/notifications'),
     _ShellTab(label: 'Profile', icon: Icons.person_outline, route: '/profile'),
   ];
 
@@ -19,9 +24,11 @@ class HomeShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).location;
     final currentIndex = _currentIndex(location);
+    final unreadCountAsync = ref.watch(teacherUnreadCountProvider);
+    final unreadCount = unreadCountAsync.value ?? 0;
 
     return PopScope(
       canPop: currentIndex == 0,
@@ -38,9 +45,19 @@ class HomeShell extends StatelessWidget {
           onDestinationSelected: (index) {
             context.go(tabs[index].route);
           },
-          destinations: tabs
-              .map((tab) => NavigationDestination(icon: Icon(tab.icon), label: tab.label))
-              .toList(),
+          destinations: tabs.map((tab) {
+            Widget iconWidget = Icon(tab.icon);
+            if (tab.label == 'Notifications' && unreadCount > 0) {
+              iconWidget = Badge(
+                label: Text('$unreadCount'),
+                child: iconWidget,
+              );
+            }
+            return NavigationDestination(
+              icon: iconWidget,
+              label: tab.label,
+            );
+          }).toList(),
         ),
       ),
     );
@@ -48,7 +65,8 @@ class HomeShell extends StatelessWidget {
 }
 
 class _ShellTab {
-  const _ShellTab({required this.label, required this.icon, required this.route});
+  const _ShellTab(
+      {required this.label, required this.icon, required this.route});
   final String label;
   final IconData icon;
   final String route;

@@ -34,9 +34,18 @@ exports.parentChildProtect = async (req, res, next) => {
       ]
     })
 
-    // 5. Reject unauthorized access (general message to avoid resource enumeration)
-    if (!hasRelation || !hasRelation.Student || !hasRelation.Student.isActive) {
+    // 5. Reject unauthorized access
+    if (!hasRelation) {
       return res.status(403).json({ success: false, message: 'Access denied: You are not authorized to access details for this student' })
+    }
+
+    if (!hasRelation.Student || !hasRelation.Student.isActive) {
+      return res.status(403).json({
+        success: false,
+        code: 'STUDENT_NOT_ACCESSIBLE',
+        reason: 'INACTIVE',
+        message: 'Student profile is inactive or archived'
+      })
     }
 
     // 6. Cache child and guardian details for downstream controllers

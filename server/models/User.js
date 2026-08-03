@@ -7,14 +7,25 @@ const User = sequelize.define('User', {
   name: { type: DataTypes.STRING(100), allowNull: false },
   email: { type: DataTypes.STRING(150), allowNull: false, unique: true },
   password: { type: DataTypes.STRING(255), allowNull: false },
-  role: { type: DataTypes.ENUM('superadmin', 'principal', 'teacher', 'parent'), allowNull: false },
+  role: { type: DataTypes.ENUM('superadmin', 'principal', 'teacher', 'parent', 'accountant', 'cashier', 'office_staff'), allowNull: false },
   schoolId: { type: DataTypes.INTEGER, allowNull: true },
   phone: { type: DataTypes.STRING(20) },
   avatar: { type: DataTypes.STRING(500) },
-  isActive: { type: DataTypes.BOOLEAN, defaultValue: true },
+  status: { type: DataTypes.ENUM('ACTIVE', 'INACTIVE', 'ARCHIVED'), allowNull: false, defaultValue: 'ACTIVE' },
+  archivedAt: { type: DataTypes.DATE },
+  archivedBy: { type: DataTypes.INTEGER },
+  restoredAt: { type: DataTypes.DATE },
+  restoredBy: { type: DataTypes.INTEGER },
+  isActive: {
+    type: DataTypes.VIRTUAL,
+    get() {
+      return this.status === 'ACTIVE';
+    }
+  },
   lastLogin: { type: DataTypes.DATE },
   normsAcceptedVersion: { type: DataTypes.INTEGER, defaultValue: 0 },
   normsAcceptedAt: { type: DataTypes.DATE },
+  tokenVersion: { type: DataTypes.INTEGER, defaultValue: 0, allowNull: false },
 }, {
   tableName: 'users',
   indexes: [

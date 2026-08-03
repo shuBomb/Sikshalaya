@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { dashboard, students as studentsApi, teachers as teachersApi, classes as classesApi, attendance as attendanceApi, chapters as chaptersApi, assessments as assessmentsApi, notices as noticesApi, settings as settingsApi } from '../api'
 import { hasPermission } from '../permissions.js'
+import FeesView from './FeesView'
 
 const C = {
   blue: '#2563EB', green: '#10B981', yellow: '#F59E0B',
@@ -305,11 +306,12 @@ function StudentsView() {
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [tab, setTab] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('active')
   const PER_PAGE = 20
 
   const load = useCallback(() => {
     setLoading(true)
-    const params = { limit: PER_PAGE, page, search: search || undefined, classId: classFilter || undefined }
+    const params = { limit: PER_PAGE, page, search: search || undefined, classId: classFilter || undefined, status: statusFilter }
     Promise.all([
       studentsApi.list(params),
       classesApi.list(),
@@ -318,7 +320,7 @@ function StudentsView() {
       setTotal(sr.data.total || 0)
       setClasses(cr.data.data || [])
     }).catch(console.error).finally(() => setLoading(false))
-  }, [search, classFilter, page])
+  }, [search, classFilter, page, statusFilter])
 
   useEffect(() => { load() }, [load])
 
@@ -327,6 +329,15 @@ function StudentsView() {
     try { await studentsApi.remove(delTarget.id); setDelTarget(null); load() }
     catch (e) { alert(e.response?.data?.message || 'Failed') }
     finally { setDeleting(false) }
+  }
+
+  const doRestore = async (id) => {
+    try {
+      await studentsApi.restore(id)
+      load()
+    } catch (e) {
+      alert(e.response?.data?.message || 'Failed to restore student')
+    }
   }
 
   const className = (s) => {
@@ -361,6 +372,12 @@ function StudentsView() {
           style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none' }}>
           <option value="">All classes</option>
           {classes.map(c => <option key={c.id} value={c.id}>{c.name}-{c.section}</option>)}
+        </select>
+        <select value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(1)}}
+          style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none' }}>
+          <option value="active">Active</option>
+          <option value="inactive">Deactivated</option>
+          <option value="all">All</option>
         </select>
         {canExport && <GhostBtn onClick={exportCSV}>Export</GhostBtn>}
         {canManageStudents && <PrimaryBtn onClick={() => setShowAdd(true)}>+ Add student</PrimaryBtn>}
@@ -428,7 +445,13 @@ function StudentsView() {
               <div><Pill color={s.isActive ? C.green : C.muted}>{s.isActive ? 'Active' : 'Inactive'}</Pill></div>
               <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                 {canManageStudents && <button onClick={() => setEditS(s)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.lineFaint}`, background: '#fff', cursor: 'pointer' }}>Edit</button>}
-                {canManageStudents && <DangerBtn onClick={() => setDelTarget(s)}>Del</DangerBtn>}
+                {canManageStudents && s.isActive && <DangerBtn onClick={() => setDelTarget(s)}>Del</DangerBtn>}
+                {canManageStudents && !s.isActive && (
+                  <button onClick={() => doRestore(s.id)}
+                    style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, background: `${C.blue}15`, color: C.blue, border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+                    Restore
+                  </button>
+                )}
               </div>
             </div>
           )
@@ -1426,12 +1449,12 @@ function CurriculumView() {
 function NoticesView() {
   const [notices, setNotices] = useState([])
   const [loading, setLoading] = useState(true)
-  const [form, setForm] = useState({ title: '', body: '', priority: 'info', audience: 'All teachers' })
+  const [form, setForm] = useState({ title: '', body: '', priority: 'info', audience: 'ALL' })
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const [search, setSearch] = useState('')
 
-  const AUDIENCES = ['All teachers', 'Class teachers', 'All staff']
+  const AUDIENCES = ['ALL', 'PARENTS', 'TEACHERS', 'ALL STAFFS']
   const PRIORITIES = [
     { value: 'info', label: 'Info', color: C.blue },
     { value: 'reminder', label: 'Reminder', color: C.yellow },
@@ -1453,7 +1476,7 @@ function NoticesView() {
     setSaving(true); setErr('')
     try {
       await noticesApi.create(form)
-      setForm({ title: '', body: '', priority: 'info', audience: 'All teachers' })
+      setForm({ title: '', body: '', priority: 'info', audience: 'ALL' })
       load()
     } catch (e) { setErr(e.response?.data?.message || 'Failed to send') }
     finally { setSaving(false) }
@@ -1492,7 +1515,7 @@ function NoticesView() {
           placeholder="Search notices…"
           style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', width: 180 }}
         />
-        <Pill color={C.green}>Teachers see these in the mobile app</Pill>
+        <Pill color={C.green}>Notices are visible in the mobile app based on selected audience</Pill>
       </>}>
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1549,7 +1572,7 @@ function NoticesView() {
               style={{ width: '100%', padding: '8px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', resize: 'vertical', boxSizing: 'border-box' }} />
           </div>
           <button onClick={sendNotice} disabled={saving} style={{ width: '100%', padding: '8px', borderRadius: 4, fontSize: 13, fontWeight: 600, background: saving ? C.muted : C.blue, color: '#fff', border: 'none', cursor: saving ? 'not-allowed' : 'pointer' }}>
-            {saving ? 'Sending…' : 'Send to teachers'}
+            {saving ? 'Sending…' : 'Send Notice'}
           </button>
         </div>
       </div>
@@ -1952,6 +1975,7 @@ export default function PrincipalAdmin({ activeView = 'dashboard' }) {
     case 'reports':          return <ReportsView />
     case 'notices':          return <NoticesView />
     case 'test-types':       return <TestTypesView />
+    case 'fees':             return <FeesView />
     case 'settings':         return <SettingsView />
     default:                 return <DashboardView />
   }

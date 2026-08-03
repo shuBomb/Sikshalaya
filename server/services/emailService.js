@@ -10,9 +10,26 @@ const transporter = nodemailer.createTransport({
   },
 })
 
-exports.sendWelcomeEmail = async ({ name, email, tempPassword }) => {
-  await transporter.sendMail({
+// Helper function to handle sending email or falling back to console logging
+async function sendMailHelper(options) {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log('\n--- ✉️ [EMAIL SERVICE FALLBACK] ---')
+    console.log(`To:      ${options.to}`)
+    console.log(`Subject: ${options.subject}`)
+    console.log('HTML Content:')
+    console.log(options.html)
+    console.log('----------------------------------\n')
+    return { messageId: 'mock-id-' + Date.now() }
+  }
+
+  return await transporter.sendMail({
     from: `"Sikshalaya Global" <${process.env.SMTP_USER}>`,
+    ...options
+  })
+}
+
+exports.sendWelcomeEmail = async ({ name, email, tempPassword }) => {
+  await sendMailHelper({
     to: email,
     subject: 'Your Sikshalaya Teacher Account is Ready',
     html: `
@@ -31,8 +48,7 @@ exports.sendWelcomeEmail = async ({ name, email, tempPassword }) => {
 }
 
 exports.sendOtpEmail = async ({ name, email, otp }) => {
-  await transporter.sendMail({
-    from: `"Sikshalaya Global" <${process.env.SMTP_USER}>`,
+  await sendMailHelper({
     to: email,
     subject: 'Your Sikshalaya Login OTP',
     html: `
@@ -56,8 +72,7 @@ exports.sendDeletionRequestEmail = async ({ teacherName, teacherEmail, principal
     toEmails.push('admin@shikshalaya.in')
   }
 
-  await transporter.sendMail({
-    from: `"Sikshalaya Global" <${process.env.SMTP_USER}>`,
+  await sendMailHelper({
     to: toEmails.join(','),
     subject: `Account Deletion Request - ${teacherName}`,
     html: `
@@ -77,3 +92,43 @@ exports.sendDeletionRequestEmail = async ({ teacherName, teacherEmail, principal
   })
 }
 
+exports.sendVerificationEmail = async ({ type, name, email, code, expiresIn = '15 minutes' }) => {
+  let subject = 'Sikshalaya Verification Code'
+  let title = 'Verification Code'
+  let text = 'Please use the OTP code below to complete your verification.'
+
+  if (type === 'PASSWORD_RESET') {
+    subject = 'Your Sikshalaya Password Reset OTP'
+    title = 'Password Reset Verification'
+    text = 'We received a request to reset your password. Use the OTP code below to complete the reset.'
+  } else if (type === 'EMAIL_VERIFY') {
+    subject = 'Verify Your Sikshalaya Email Address'
+    title = 'Email Verification'
+    text = 'Please use the OTP code below to verify your email address.'
+  } else if (type === 'EMAIL_CHANGE') {
+    subject = 'Confirm Your Sikshalaya Email Change'
+    title = 'Email Change Confirmation'
+    text = 'We received a request to change your registered email address. Use the OTP code below to confirm this change.'
+  } else if (type === 'ACCOUNT_INVITE') {
+    subject = 'Invitation to Join Sikshalaya'
+    title = 'Account Invitation'
+    text = 'You have been invited to join Sikshalaya. Use the OTP code below to verify your email and set up your account.'
+  }
+
+  await sendMailHelper({
+    to: email,
+    subject,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; border: 1px solid #E2E8F0; padding: 24px; border-radius: 8px;">
+        <h2 style="color: #2563EB; margin-top: 0;">${title}</h2>
+        <p>Hi ${name || 'User'},</p>
+        <p>${text}</p>
+        <div style="background: #F1F5F9; padding: 24px; border-radius: 8px; text-align: center; margin: 20px 0;">
+          <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1E293B;">${code}</span>
+        </div>
+        <p style="color: #94A3B8; font-size: 13px;">This code will expire in <strong>${expiresIn}</strong>. Do not share this code with anyone.</p>
+        <p style="color: #94A3B8; font-size: 11px; margin-top: 24px;">If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `
+  })
+}

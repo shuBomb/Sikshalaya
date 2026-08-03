@@ -265,7 +265,6 @@ function BranchesView({ onViewBranch }) {
             <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
               {onViewBranch && <button onClick={() => onViewBranch(s)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.blue}`, background: `${C.blue}10`, cursor: 'pointer', color: C.blue, fontWeight: 600 }}>View</button>}
               <button onClick={() => setEditBranch(s)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.lineFaint}`, background: '#fff', cursor: 'pointer', color: C.ink }}>Edit</button>
-              <DangerBtn onClick={() => setDelTarget(s)}>Del</DangerBtn>
             </div>
           </div>
         ))}
@@ -277,7 +276,7 @@ function BranchesView({ onViewBranch }) {
 
 /* ── PRINCIPALS ───────────────────────────────────────────────────────── */
 function PrincipalModal({ principal, schools, onClose, onSaved }) {
-  const empty = { name: '', email: '', schoolId: '', role: 'principal', password: '', isActive: true }
+  const empty = { name: '', email: '', schoolId: '', role: 'principal', password: '', status: 'ACTIVE' }
   const [form, setForm] = useState(principal ? { ...empty, ...principal } : empty)
   const [fieldErrors, setFieldErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -285,7 +284,6 @@ function PrincipalModal({ principal, schools, onClose, onSaved }) {
   const [createdPassword, setCreatedPassword] = useState('')
   const set = e => {
     let value = e.target.value;
-    if (e.target.name === 'isActive') value = value === 'true';
     setForm(f => ({ ...f, [e.target.name]: value }))
     setFieldErrors(fe => ({ ...fe, [e.target.name]: '' }))
   }
@@ -345,8 +343,110 @@ function PrincipalModal({ principal, schools, onClose, onSaved }) {
       )}
       <Select label="Assign to branch" name="schoolId" value={form.schoolId||''} onChange={set}
         options={schools.map(s => ({ value: s.id, label: `${s.name} (${s.city})` }))} />
-      <Select label="Status" name="isActive" value={form.isActive} onChange={set}
-        options={[{ value: true, label: 'Active' }, { value: false, label: 'Inactive' }]} />
+      <Select label="Status" name="status" value={form.status} onChange={set}
+        options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]} />
+    </Modal>
+  )
+}
+
+/* ── ARCHIVE PREVIEW MODAL ───────────────────────────────────────────── */
+function ArchivePreviewModal({ principal, onClose, onArchived }) {
+  const [loading, setLoading] = useState(true)
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState('')
+  const [confirmName, setConfirmName] = useState('')
+  const [archiving, setArchiving] = useState(false)
+
+  useEffect(() => {
+    setLoading(true)
+    usersApi.archivePreview(principal.id)
+      .then(res => {
+        setPreview(res.data.data)
+      })
+      .catch(e => {
+        setError(e.response?.data?.message || 'Failed to load archive preview')
+      })
+      .finally(() => {
+        setLoading(false)
+      })
+  }, [principal.id])
+
+  const handleArchive = async () => {
+    setArchiving(true)
+    try {
+      await usersApi.archive(principal.id)
+      onArchived()
+    } catch (e) {
+      setError(e.response?.data?.message || 'Failed to archive principal')
+    } finally {
+      setArchiving(false)
+    }
+  }
+
+  return (
+    <Modal title={`Archive Principal: ${principal.name}`} onClose={onClose}
+      footer={<>
+        <GhostBtn onClick={onClose}>Cancel</GhostBtn>
+        <DangerBtn onClick={handleArchive} disabled={loading || !preview?.canArchive || confirmName !== principal.name || archiving}>
+          {archiving ? 'Archiving…' : 'Archive Principal'}
+        </DangerBtn>
+      </>}>
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '24px 0', color: C.muted }}>Loading preview details…</div>
+      ) : error ? (
+        <ErrBanner msg={error} />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 8, padding: '10px', background: C.bg, borderRadius: 6, fontSize: 12 }}>
+            <div><strong>School Branch:</strong> {preview.schoolInfo?.name || '—'}</div>
+            <div><strong>Branch Status:</strong> <Pill color={preview.schoolInfo?.status === 'Active' ? C.green : C.yellow}>{preview.schoolInfo?.status || 'Active'}</Pill></div>
+            <div><strong>Last Login:</strong> {preview.lastLogin ? new Date(preview.lastLogin).toLocaleDateString() : 'Never'}</div>
+            <div><strong>Inactive Since:</strong> {preview.inactiveSince !== null ? `${preview.inactiveSince} days` : 'Never logged in'}</div>
+          </div>
+
+          {preview.blockers?.length > 0 && (
+            <div style={{ padding: '10px 12px', background: `${C.red}10`, borderLeft: `4px solid ${C.red}`, borderRadius: 4 }}>
+              <div style={{ fontWeight: 600, color: C.red, fontSize: 12, marginBottom: 4 }}>Archival Blocked:</div>
+              {preview.blockers.map((b, idx) => (
+                <div key={idx} style={{ fontSize: 11, color: C.ink, marginBottom: 2 }}>• {b}</div>
+              ))}
+            </div>
+          )}
+
+          {preview.warnings?.length > 0 && (
+            <div style={{ padding: '10px 12px', background: `${C.yellow}10`, borderLeft: `4px solid ${C.yellow}`, borderRadius: 4 }}>
+              <div style={{ fontWeight: 600, color: '#b25e00', fontSize: 12, marginBottom: 4 }}>Warnings & Operational Impact:</div>
+              {preview.warnings.map((w, idx) => (
+                <div key={idx} style={{ fontSize: 11, color: C.ink, marginBottom: 2 }}>• {w}</div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ border: `1px solid ${C.lineFaint}`, borderRadius: 6, overflow: 'hidden' }}>
+            <div style={{ background: C.bg, padding: '6px 10px', fontSize: 11, fontWeight: 600, color: C.muted, textTransform: 'uppercase' }}>Historical Context & Impact Details</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', padding: '10px', gap: 10, fontSize: 12 }}>
+              <div>• <strong>Device Tokens:</strong> {preview.stats?.deviceTokens ?? 0}</div>
+              <div>• <strong>Created Notices:</strong> {preview.stats?.notices ?? 0}</div>
+              <div>• <strong>Teacher Evaluations:</strong> {preview.stats?.teacherEvaluations ?? 0}</div>
+              <div>• <strong>Audit Log Count:</strong> {preview.stats?.activityLogs ?? 0}</div>
+              {preview.stats?.students !== undefined && (
+                <>
+                  <div>• <strong>Branch Students:</strong> {preview.stats.students}</div>
+                  <div>• <strong>Branch Teachers:</strong> {preview.stats.teachers}</div>
+                  <div>• <strong>Branch Classes:</strong> {preview.stats.classes}</div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {preview.canArchive && (
+            <div style={{ marginTop: 8 }}>
+              <Input label={`Type the principal's name "${principal.name}" to confirm:`}
+                name="confirmName" value={confirmName} onChange={e => setConfirmName(e.target.value)} required />
+            </div>
+          )}
+        </div>
+      )}
     </Modal>
   )
 }
@@ -358,28 +458,55 @@ function PrincipalsView() {
   const [search, setSearch] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [editP, setEditP] = useState(null)
-  const [delTarget, setDelTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+  const [archiveTarget, setArchiveTarget] = useState(null)
+  const [schoolFilter, setSchoolFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
   const debouncedSearch = useDebounce(search)
 
   const load = useCallback(() => {
     setLoading(true)
     Promise.all([
-      usersApi.list({ role: 'principal', search: debouncedSearch || undefined }),
+      usersApi.list({
+        role: 'principal',
+        search: debouncedSearch || undefined,
+        status: statusFilter !== 'ALL' ? statusFilter : undefined,
+        schoolId: schoolFilter || undefined
+      }),
       schoolsApi.list({ limit: 100 }),
     ]).then(([ur, sr]) => {
       setPrincipals(ur.data.data || [])
       setSchools(sr.data.data || [])
     }).catch(console.error).finally(() => setLoading(false))
-  }, [debouncedSearch])
+  }, [debouncedSearch, statusFilter, schoolFilter])
 
   useEffect(() => { load() }, [load])
 
-  const doDelete = async () => {
-    setDeleting(true)
-    try { await usersApi.remove(delTarget.id); setDelTarget(null); load() }
-    catch (e) { alert(e.response?.data?.message || 'Delete failed') }
-    finally { setDeleting(false) }
+  const handleDeactivate = async (p) => {
+    if (!window.confirm(`Deactivate principal "${p.name}"?`)) return
+    try {
+      await usersApi.update(p.id, { status: 'INACTIVE' })
+      load()
+    } catch (e) {
+      alert(e.response?.data?.message || 'Deactivation failed')
+    }
+  }
+
+  const handleActivate = async (p) => {
+    try {
+      await usersApi.update(p.id, { status: 'ACTIVE' })
+      load()
+    } catch (e) {
+      alert(e.response?.data?.message || 'Activation failed')
+    }
+  }
+
+  const handleRestore = async (p) => {
+    try {
+      await usersApi.restore(p.id)
+      load()
+    } catch (e) {
+      alert(e.response?.data?.message || 'Restore failed')
+    }
   }
 
   const branchName = (schoolId) => schools.find(s => s.id === schoolId)?.name || '— unassigned —'
@@ -387,17 +514,31 @@ function PrincipalsView() {
   return (
     <PageShell title={`Principals (${principals.length})`} breadcrumbs="StudentLens"
       actions={<>
+        <select value={schoolFilter} onChange={e=>setSchoolFilter(e.target.value)}
+          style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', background: '#fff' }}>
+          <option value="">All Branches</option>
+          {schools.map(s => (
+            <option key={s.id} value={s.id}>{s.name} ({s.city})</option>
+          ))}
+        </select>
+        <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}
+          style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', background: '#fff' }}>
+          <option value="ALL">All Statuses (Active/Inactive)</option>
+          <option value="ACTIVE">Active Only</option>
+          <option value="INACTIVE">Inactive Only</option>
+          <option value="ARCHIVED">Archived Only</option>
+        </select>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search…"
-          style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', width: 200 }} />
+          style={{ padding: '6px 10px', borderRadius: 4, fontSize: 12, border: `1.5px solid ${C.lineFaint}`, outline: 'none', width: 150 }} />
         <PrimaryBtn onClick={() => setShowAdd(true)}>+ Add principal</PrimaryBtn>
       </>}>
 
       {showAdd && <PrincipalModal schools={schools} onClose={() => setShowAdd(false)} onSaved={() => { setShowAdd(false); load() }} />}
       {editP && <PrincipalModal principal={editP} schools={schools} onClose={() => setEditP(null)} onSaved={() => { setEditP(null); load() }} />}
-      {delTarget && <ConfirmModal message={`Remove principal "${delTarget.name}"?`} loading={deleting} onConfirm={doDelete} onCancel={() => setDelTarget(null)} />}
+      {archiveTarget && <ArchivePreviewModal principal={archiveTarget} onClose={() => setArchiveTarget(null)} onArchived={() => { setArchiveTarget(null); load() }} />}
 
       <div style={{ background: '#fff', borderRadius: 8, border: `1px solid ${C.lineFaint}` }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 2fr 0.8fr 100px', padding: '10px 14px', borderBottom: `1px solid ${C.lineFaint}`, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 2fr 0.8fr 180px', padding: '10px 14px', borderBottom: `1px solid ${C.lineFaint}`, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
           <div>Name</div><div>Email</div><div>Branch</div><div>Status</div><div></div>
         </div>
         {loading ? Array.from({length:4}).map((_,i)=>(
@@ -405,7 +546,7 @@ function PrincipalsView() {
         )) : principals.length === 0 ? (
           <div style={{padding:'32px',textAlign:'center',color:C.muted,fontSize:13}}>No principals found</div>
         ) : principals.map((p, i) => (
-          <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 2fr 0.8fr 100px', padding: '10px 14px', borderBottom: i < principals.length-1 ? `1px solid ${C.lineFaint}` : 'none', fontSize: 12, alignItems: 'center' }}>
+          <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '2fr 2fr 2fr 0.8fr 180px', padding: '10px 14px', borderBottom: i < principals.length-1 ? `1px solid ${C.lineFaint}` : 'none', fontSize: 12, alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <div style={{ width: 28, height: 28, borderRadius: '50%', background: `${C.blue}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: C.blue }}>
                 {p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}
@@ -414,10 +555,27 @@ function PrincipalsView() {
             </div>
             <div style={{ color: C.muted }}>{p.email}</div>
             <div style={{ color: p.schoolId ? C.ink : C.muted, fontStyle: p.schoolId ? 'normal' : 'italic' }}>{branchName(p.schoolId)}</div>
-            <div><Pill color={p.isActive ? C.green : C.yellow}>{p.isActive ? 'Active' : 'Inactive'}</Pill></div>
+            <div>
+              <Pill color={p.status === 'ACTIVE' ? C.green : p.status === 'ARCHIVED' ? C.red : C.yellow}>
+                {p.status === 'ACTIVE' ? 'Active' : p.status === 'ARCHIVED' ? 'Archived' : 'Inactive'}
+              </Pill>
+            </div>
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-              <button onClick={() => setEditP(p)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.lineFaint}`, background: '#fff', cursor: 'pointer' }}>Edit</button>
-              <DangerBtn onClick={() => setDelTarget(p)}>Del</DangerBtn>
+              {p.status !== 'ARCHIVED' && (
+                <button onClick={() => setEditP(p)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.lineFaint}`, background: '#fff', cursor: 'pointer' }}>Edit</button>
+              )}
+              {p.status === 'ACTIVE' && (
+                <GhostBtn onClick={() => handleDeactivate(p)} style={{ padding: '3px 8px', fontSize: 11 }}>Deactivate</GhostBtn>
+              )}
+              {p.status === 'INACTIVE' && (
+                <>
+                  <button onClick={() => handleActivate(p)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.green}`, background: '#fff', color: C.green, cursor: 'pointer' }}>Activate</button>
+                  <DangerBtn onClick={() => setArchiveTarget(p)} style={{ padding: '3px 8px', fontSize: 11 }}>Archive</DangerBtn>
+                </>
+              )}
+              {p.status === 'ARCHIVED' && (
+                <button onClick={() => handleRestore(p)} style={{ padding: '3px 8px', fontSize: 11, borderRadius: 4, border: `1px solid ${C.blue}`, background: '#fff', color: C.blue, cursor: 'pointer' }}>Restore</button>
+              )}
             </div>
           </div>
         ))}

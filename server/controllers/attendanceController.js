@@ -40,12 +40,14 @@ exports.markAttendance = async (req, res) => {
   })
   if (!created) await attendance.update({ records: normalized })
 
-  // Trigger Parent Notifications for absent students
+  // Trigger Parent Notifications for absent/late students
   try {
-    const { notifyAttendanceAbsent } = require('../services/parentNotificationService')
+    const { notifyAttendanceAbsent, notifyAttendanceLate } = require('../services/parentNotificationService')
     for (const r of normalized) {
       if (r.status === 'absent') {
         await notifyAttendanceAbsent({ studentId: r.studentId, date, status: r.status })
+      } else if (r.status === 'late') {
+        await notifyAttendanceLate({ studentId: r.studentId, date, status: r.status })
       }
     }
   } catch (err) {

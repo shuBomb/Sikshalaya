@@ -7,6 +7,12 @@ import '../../data/datasources/auth_remote_data_source.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'package:dartz/dartz.dart';
+import '../../../../core/services/fcm_service.dart';
+import '../../../classes/presentation/providers/classes_providers.dart';
+import '../../../home/presentation/providers/home_providers.dart';
+import '../../../insights/presentation/providers/insights_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../notifications/presentation/providers/notifications_providers.dart';
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
   final apiClient = ref.watch(apiClientProvider);
@@ -19,11 +25,13 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepositoryImpl(remoteDS, sharedPrefs);
 });
 
+
 class AuthSessionNotifier extends StateNotifier<AuthenticationSession> {
   final AuthRepository _repository;
   final SharedPreferencesService _sharedPrefs;
+  final Ref _ref;
 
-  AuthSessionNotifier(this._repository, this._sharedPrefs) : super(const AuthenticationSession()) {
+  AuthSessionNotifier(this._repository, this._sharedPrefs, this._ref) : super(const AuthenticationSession()) {
     _initSession();
   }
 
@@ -55,6 +63,8 @@ class AuthSessionNotifier extends StateNotifier<AuthenticationSession> {
       (failure) => Left(failure),
       (user) {
         state = AuthenticationSession.fromSharedPreferences(_sharedPrefs);
+        // Register device token with FCM and server on successful login
+        _ref.read(fcmServiceProvider).initialize();
         return Right(state);
       },
     );
@@ -81,15 +91,25 @@ class AuthSessionNotifier extends StateNotifier<AuthenticationSession> {
   }
 
   Future<void> logout() async {
+    // Unregister token before logging out of the session
+    await _ref.read(fcmServiceProvider).unregisterToken();
     await _repository.logout();
     state = AuthenticationSession.empty;
+
+    // Invalidate cached providers to prevent showing stale data on next login
+    _ref.invalidate(classListProvider);
+    _ref.invalidate(pendingTasksProvider);
+    _ref.invalidate(studentOverviewProvider);
+    _ref.invalidate(teacherPerformanceSummaryProvider);
+    _ref.invalidate(notificationsProvider);
+    _ref.invalidate(teacherUnreadCountProvider);
   }
 }
 
 final authSessionProvider = StateNotifierProvider<AuthSessionNotifier, AuthenticationSession>((ref) {
   final repo = ref.watch(authRepositoryProvider);
   final sharedPrefs = ref.watch(sharedPreferencesServiceProvider);
-  return AuthSessionNotifier(repo, sharedPrefs);
+  return AuthSessionNotifier(repo, sharedPrefs, ref);
 });
 
 // Expose currentUserProvider to point to the authentication session state so we don't break existing UI files

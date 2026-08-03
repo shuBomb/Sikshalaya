@@ -10,6 +10,7 @@ const { connectDB } = require('./config/db')
 require('./models')
 // Load background cron jobs
 require('./jobs/otpCleanupJob')
+require('./jobs/receiptRetryJob')
 
 const helmet = require('helmet')
 

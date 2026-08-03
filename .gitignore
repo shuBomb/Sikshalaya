@@ -31,4 +31,6 @@ key.properties
 .env
 .env.*
 server/.env
+server/config/firebase_service_account.json
+
 

@@ -72,35 +72,10 @@ exports.updateSchool = async (req, res, next) => {
 }
 
 exports.deleteSchool = async (req, res, next) => {
-  try {
-    const { sequelize } = require('../config/db')
-    const school = await School.findByPk(req.params.id)
-    if (!school) return res.status(404).json({ success: false, message: 'School not found' })
-
-    const sid = school.id
-    const { logActivity } = require('../services/activityService')
-    await logActivity(req, 'removed', `branch ${school.name}`)
-
-    await sequelize.transaction(async (t) => {
-      const opts = { where: { schoolId: sid }, transaction: t }
-      const assessmentIds = (await Assessment.findAll({ where: { schoolId: sid }, attributes: ['id'], transaction: t })).map(a => a.id)
-      if (assessmentIds.length) await Mark.destroy({ where: { assessmentId: assessmentIds }, transaction: t })
-      await Assessment.destroy(opts)
-      await Chapter.destroy(opts)
-      await BehaviourLog.destroy(opts)
-      await Fee.destroy(opts)
-      await Student.destroy(opts)
-      await Attendance.destroy({ where: { schoolId: sid }, transaction: t })
-      await Class.destroy(opts)
-      await Teacher.destroy(opts)
-      await User.update({ schoolId: null }, { where: { schoolId: sid }, transaction: t })
-      await school.destroy({ transaction: t })
-    })
-
-    res.json({ success: true, message: 'School deleted' })
-  } catch (err) {
-    next(err)
-  }
+  return res.status(400).json({
+    success: false,
+    message: 'School deletion is disabled.'
+  })
 }
 
 exports.getSchoolStats = async (req, res, next) => {

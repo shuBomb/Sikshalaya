@@ -1,5 +1,5 @@
 const { Op } = require('sequelize')
-const { Student, Class, Teacher, SchoolSettings } = require('../models')
+const { Student, Class, Teacher, SchoolSettings, User, Guardian } = require('../models')
 
 const { sequelize } = require('../config/db')
 
@@ -9,6 +9,7 @@ const {
   linkStudentGuardian,
 } = require('../services/guardianService')
 const { normalizePhone } = require('../utils/phone')
+const studentProvisioningService = require('../services/studentProvisioningService')
 
 const schoolWhere = (req) =>
   req.user.role === 'superadmin' ? {} : { schoolId: req.user.schoolId }
@@ -77,35 +78,91 @@ exports.getOverview = async (req, res) => {
   res.json({ success: true, data: { green, yellow, red } })
 }
 
-exports.getStudents = async (req, res) => {
-  const { page = 1, limit = 20, search, classId } = req.query
-  const where = { ...schoolWhere(req), isActive: true }
-  if (classId) where.classId = classId
-  if (search) where.name = { [Op.like]: `%${search}%` }
+exports.getStudents = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 20, search, classId, status = 'active' } = req.query
 
-  const offset = (page - 1) * limit
-  const { rows, count } = await Student.findAndCountAll({
-    where, offset, limit: Number(limit),
-    order: [['name', 'ASC']],
-    include: [{ model: Class, attributes: ['name', 'section'], required: false }],
-  })
-  res.json({ success: true, data: rows, total: count })
+    // Correction 2 - Status Validation
+    if (status !== 'active' && status !== 'inactive' && status !== 'all') {
+      return res.status(400).json({ success: false, message: 'Invalid status filter' })
+    }
+
+    const where = { ...schoolWhere(req) }
+    if (status === 'active') {
+      where.isActive = true
+    } else if (status === 'inactive') {
+      where.isActive = false
+    } // if 'all', do not append isActive filter
+
+    if (classId) where.classId = classId
+    if (search) where.name = { [Op.like]: `%${search}%` }
+
+    const offset = (page - 1) * limit
+    const { rows, count } = await Student.findAndCountAll({
+      where, offset, limit: Number(limit),
+      order: [['name', 'ASC']],
+      include: [
+        { model: Class, attributes: ['name', 'section'], required: false },
+        {
+          model: Guardian,
+          as: 'guardians',
+          required: false,
+          include: [{ model: User, as: 'user', required: false }]
+        }
+      ],
+    })
+
+    const mappedRows = rows.map(student => {
+      const studentJson = student.toJSON()
+      const primaryGuardian = studentJson.guardians && studentJson.guardians[0]
+      if (primaryGuardian) {
+        studentJson.guardianName = primaryGuardian.name || studentJson.guardianName
+        studentJson.guardianPhone = primaryGuardian.phone || studentJson.guardianPhone
+        studentJson.guardianEmail = (primaryGuardian.user && primaryGuardian.user.email) || primaryGuardian.email || studentJson.guardianEmail
+        if (primaryGuardian.StudentGuardian) {
+          studentJson.guardianRelation = primaryGuardian.StudentGuardian.relation || studentJson.guardianRelation
+        }
+      }
+      return studentJson
+    })
+
+    res.json({ success: true, data: mappedRows, total: count })
+  } catch (err) {
+    next(err)
+  }
 }
 
 exports.getStudent = async (req, res) => {
   const student = await Student.findByPk(req.params.id, {
-    include: [{ model: Class, attributes: ['name', 'section'], required: false }],
+    include: [
+      { model: Class, attributes: ['name', 'section'], required: false },
+      {
+        model: Guardian,
+        as: 'guardians',
+        required: false,
+        include: [{ model: User, as: 'user', required: false }]
+      }
+    ],
   })
   if (!student) return res.status(404).json({ success: false, message: 'Student not found' })
-  res.json({ success: true, data: student })
+
+  const studentJson = student.toJSON()
+  const primaryGuardian = studentJson.guardians && studentJson.guardians[0]
+  if (primaryGuardian) {
+    studentJson.guardianName = primaryGuardian.name || studentJson.guardianName
+    studentJson.guardianPhone = primaryGuardian.phone || studentJson.guardianPhone
+    studentJson.guardianEmail = (primaryGuardian.user && primaryGuardian.user.email) || primaryGuardian.email || studentJson.guardianEmail
+    if (primaryGuardian.StudentGuardian) {
+      studentJson.guardianRelation = primaryGuardian.StudentGuardian.relation || studentJson.guardianRelation
+    }
+  }
+
+  res.json({ success: true, data: studentJson })
 }
 
-exports.createStudent = async (req, res) => {
-
+exports.createStudent = async (req, res, next) => {
   const transaction = await sequelize.transaction()
-
   try {
-
     const schoolId =
       req.user.role === 'superadmin'
         ? (req.body.schoolId || req.user.schoolId)
@@ -113,64 +170,10 @@ exports.createStudent = async (req, res) => {
 
     const { schoolId: _ignored, ...rest } = req.body
 
-    //guardian info
-    const guardianName = rest.guardianName
-    let guardianPhone = rest.guardianPhone
-    const guardianEmail = rest.guardianEmail
-    const guardianRelation = rest.guardianRelation
-
-    if (guardianPhone) {
-      guardianPhone = normalizePhone(guardianPhone)
-      rest.guardianPhone = guardianPhone
-    }
-
-    if (rest.classId === '') rest.classId = null
-    if (rest.rollNo === '') rest.rollNo = null
-    if (rest.dateOfBirth === '') rest.dateOfBirth = null
-
-    const student = await Student.create(
-      {
-        ...rest,
-        schoolId,
-      },
-      {
-        transaction,
-      }
-    )
-
-    // create Parent User
-    let parentUser = null
-    if (guardianPhone && guardianPhone.trim()) {
-      parentUser = await findOrCreateParentUser({
-        name: guardianName || 'Parent',
-        phone: guardianPhone,
-        email: guardianEmail,
-        transaction,
-      })
-    }
-
-    // Create Guardian Record
-    let guardian = null
-    if (parentUser) {
-      guardian = await findOrCreateGuardian({
-        userId: parentUser.id,
-        name: guardianName || 'Parent',
-        phone: guardianPhone,
-        email: guardianEmail,
-        transaction,
-      })
-    }
-
-    // create relation record
-    if (guardian) {
-      await linkStudentGuardian({
-        studentId: student.id,
-        guardianId: guardian.id,
-        relation: guardianRelation || 'Guardian',
-        transaction,
-      })
-    }
-
+    const student = await studentProvisioningService.provisionStudent(rest, {
+      schoolId,
+      transaction,
+    })
 
     await transaction.commit()
 
@@ -178,54 +181,108 @@ exports.createStudent = async (req, res) => {
       success: true,
       data: student,
     })
-
   } catch (error) {
-
     await transaction.rollback()
     console.error('Student creation failed:', error)
-
-    throw error
+    if (error.message === 'Validation failed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: error.validationErrors
+      })
+    }
+    next(error)
   }
 }
 
-// exports.createStudent = async (req, res) => {
-//   // Always enforce schoolId from the authenticated user — never trust client-supplied value
-//   const schoolId = req.user.role === 'superadmin' ? (req.body.schoolId || req.user.schoolId) : req.user.schoolId
-//   const { schoolId: _ignored, ...rest } = req.body
-//   if (rest.classId === '') rest.classId = null
-//   if (rest.rollNo === '') rest.rollNo = null
-//   if (rest.dateOfBirth === '') rest.dateOfBirth = null
-//   const student = await Student.create({ ...rest, schoolId })
-//   res.status(201).json({ success: true, data: student })
-// }
+exports.bulkCreateStudents = async (req, res, next) => {
+  try {
+    const schoolId =
+      req.user.role === 'superadmin'
+        ? (req.body.schoolId || req.user.schoolId)
+        : req.user.schoolId
 
-exports.bulkCreateStudents = async (req, res) => {
-  const schoolId = req.user.role === 'superadmin' ? (req.body.schoolId || req.user.schoolId) : req.user.schoolId
-  const students = req.body.students || []
+    const students = req.body.students || []
+    const successes = []
+    const failures = []
+    const batchAdmissionNos = new Set()
 
-  const created = []
-  for (let i = 0; i < students.length; i++) {
-    const s = students[i]
-    const { schoolId: _ignored, ...rest } = s
-    if (rest.classId === '') rest.classId = null
-    if (rest.rollNo === '') rest.rollNo = null
-    if (rest.dateOfBirth === '') rest.dateOfBirth = null
-    if (!rest.admissionNo || rest.admissionNo.trim() === '') {
-      rest.admissionNo = `ADM-${Date.now().toString(36).toUpperCase()}-${i}`
+    for (let i = 0; i < students.length; i++) {
+      const row = i + 1
+      const studentData = students[i]
+      const name = studentData.name || `Row ${row}`
+
+      const admissionNo = studentData.admissionNo ? String(studentData.admissionNo).trim() : ''
+      if (admissionNo && batchAdmissionNos.has(admissionNo)) {
+        failures.push({
+          row,
+          name,
+          errors: [{ field: 'admissionNo', reason: `Duplicate admission number '${admissionNo}' within the uploaded batch` }]
+        })
+        continue
+      }
+      if (admissionNo) {
+        batchAdmissionNos.add(admissionNo)
+      }
+
+      const transaction = await sequelize.transaction()
+      try {
+        const student = await studentProvisioningService.provisionStudent(studentData, {
+          schoolId,
+          transaction
+        })
+        await transaction.commit()
+        successes.push({
+          row,
+          studentId: student.id,
+          name: student.name,
+          admissionNo: student.admissionNo
+        })
+      } catch (error) {
+        await transaction.rollback()
+        console.error(`Bulk import row ${row} failed:`, error.message)
+        failures.push({
+          row,
+          name,
+          errors: error.validationErrors || [{ field: 'general', reason: error.message }]
+        })
+      }
     }
-    try {
-      const st = await Student.create({ ...rest, schoolId })
-      created.push(st)
-    } catch (e) {
-      // ignore individual failures for bulk
-      console.error('Bulk import error for student:', rest.name, e.message)
-    }
+
+    res.status(200).json({
+      success: true,
+      totalRows: students.length,
+      successCount: successes.length,
+      failedCount: failures.length,
+      successes,
+      failures
+    })
+  } catch (err) {
+    next(err)
   }
-  res.status(201).json({ success: true, count: created.length })
+}
+
+exports.previewBulkImport = async (req, res, next) => {
+  try {
+    const schoolId =
+      req.user.role === 'superadmin'
+        ? (req.body.schoolId || req.user.schoolId)
+        : req.user.schoolId
+
+    const students = req.body.students || []
+    const plan = await studentProvisioningService.previewProvisionStudent(students, schoolId)
+
+    res.status(200).json({
+      success: true,
+      ...plan
+    })
+  } catch (err) {
+    next(err)
+  }
 }
 
 exports.updateStudent = async (req, res, next) => {
-  const { StudentGuardian } = require('../models')
+  const { StudentGuardian, User, Guardian } = require('../models')
   const transaction = await sequelize.transaction()
   try {
     const student = await Student.findByPk(req.params.id, { transaction })
@@ -240,76 +297,186 @@ exports.updateStudent = async (req, res, next) => {
     if (rest.rollNo === '') rest.rollNo = null
     if (rest.dateOfBirth === '') rest.dateOfBirth = null
 
-    let guardianPhoneChanged = false
-    let newPhone = null
-    let oldPhone = student.guardianPhone ? normalizePhone(student.guardianPhone) : null
+    // Find the existing relation link
+    const existingRelation = await StudentGuardian.findOne({
+      where: { studentId: student.id },
+      transaction
+    })
 
-    if (rest.guardianPhone) {
-      newPhone = normalizePhone(rest.guardianPhone)
-      rest.guardianPhone = newPhone
-      if (newPhone !== oldPhone) {
-        guardianPhoneChanged = true
+    let guardian = null
+    let parentUser = null
+    if (existingRelation) {
+      guardian = await Guardian.findByPk(existingRelation.guardianId, { transaction })
+      if (guardian) {
+        parentUser = await User.findByPk(guardian.userId, { transaction })
       }
     }
 
-    if (guardianPhoneChanged) {
-      // 1. Create/find new Parent User record
-      const parentUser = await findOrCreateParentUser({
-        name: rest.guardianName || 'Parent',
-        phone: newPhone,
-        email: rest.guardianEmail,
-        transaction
-      })
+    // Normalize phone and email
+    const newPhone = rest.guardianPhone ? normalizePhone(rest.guardianPhone) : null
+    if (newPhone) rest.guardianPhone = newPhone
+    const newEmail = rest.guardianEmail && rest.guardianEmail.trim() ? rest.guardianEmail.trim().toLowerCase() : null
+    if (newEmail) rest.guardianEmail = newEmail
 
-      // 2. Create/find new Guardian record
-      const newGuardian = await findOrCreateGuardian({
-        userId: parentUser.id,
-        name: rest.guardianName || 'Parent',
-        phone: newPhone,
-        email: rest.guardianEmail,
-        transaction
-      })
-
-      // 3. Resolve and remove old StudentGuardian link by studentId
-      const existingRelation = await StudentGuardian.findOne({
-        where: { studentId: student.id },
-        transaction
-      })
-
-      let oldGuardianId = null
-      if (existingRelation) {
-        oldGuardianId = existingRelation.guardianId
-        await StudentGuardian.destroy({
-          where: { studentId: student.id, guardianId: oldGuardianId },
+    if (guardian && parentUser) {
+      // 1. Check phone conflict with other accounts
+      const currentPhone = guardian.phone ? normalizePhone(guardian.phone) : ''
+      const isPhoneChanged = newPhone && newPhone !== currentPhone
+      if (isPhoneChanged) {
+        const duplicateUser = await User.findOne({
+          where: {
+            phone: newPhone,
+            id: { [Op.ne]: parentUser.id }
+          },
           transaction
         })
+        const duplicateGuardian = await Guardian.findOne({
+          where: {
+            phone: newPhone,
+            id: { [Op.ne]: guardian.id }
+          },
+          transaction
+        })
+        if (duplicateUser || duplicateGuardian) {
+          await transaction.rollback()
+          return res.status(400).json({
+            success: false,
+            message: 'This phone number is already registered to another user'
+          })
+        }
       }
 
-      // 4. Link new guardian using linkStudentGuardian
-      await linkStudentGuardian({
-        studentId: student.id,
-        guardianId: newGuardian.id,
-        relation: rest.guardianRelation || 'Guardian',
+      // 2. Check email conflict with other accounts
+      const currentEmail = parentUser.email ? parentUser.email.trim().toLowerCase() : ''
+      const isEmailChanged = newEmail && newEmail !== currentEmail
+      if (isEmailChanged) {
+        const duplicateEmail = await User.findOne({
+          where: {
+            email: newEmail,
+            id: { [Op.ne]: parentUser.id }
+          },
+          transaction
+        })
+        if (duplicateEmail) {
+          await transaction.rollback()
+          return res.status(400).json({
+            success: false,
+            message: 'This email address is already registered to another user'
+          })
+        }
+      }
+
+      // 3. Update existing records in-place
+      const userUpdates = { name: rest.guardianName || parentUser.name }
+      if (newPhone) userUpdates.phone = newPhone
+      if (newEmail) userUpdates.email = newEmail
+      await parentUser.update(userUpdates, { transaction })
+
+      const guardianUpdates = { name: rest.guardianName || guardian.name }
+      if (newPhone) guardianUpdates.phone = newPhone
+      if (newEmail) guardianUpdates.email = newEmail
+      await guardian.update(guardianUpdates, { transaction })
+
+      if (rest.guardianRelation) {
+        await existingRelation.update({ relation: rest.guardianRelation }, { transaction })
+      }
+
+      // Sync denormalized fields across all Student records linked to this Guardian
+      const links = await StudentGuardian.findAll({
+        where: { guardianId: guardian.id },
         transaction
       })
+      const studentIds = links.map(l => l.studentId)
+      if (studentIds.length > 0) {
+        await Student.update(
+          {
+            guardianPhone: newPhone || guardian.phone,
+            guardianEmail: newEmail || guardian.email,
+            guardianName: rest.guardianName || guardian.name
+          },
+          {
+            where: { id: studentIds },
+            transaction
+          }
+        )
+      }
 
-      // 5. Log activity with transaction
+      // 4. Log activity
       const { logActivity } = require('../services/activityService')
       await logActivity(
         req,
-        'reassigned_guardian',
-        `Reassigned guardian for student ${student.name} from ${oldPhone || 'None'} to ${newPhone}`,
+        'update_guardian',
+        `Updated guardian details for student ${student.name}`,
         {
           studentId: student.id,
           studentName: student.name,
-          oldGuardianId,
-          oldPhone,
-          newGuardianId: newGuardian.id,
-          newPhone,
+          guardianId: guardian.id,
+          phone: newPhone || guardian.phone,
+          email: newEmail || guardian.email,
           schoolId: student.schoolId
         },
         { transaction }
       )
+    } else {
+      // No guardian linked yet: perform standard find-or-create link flow
+      if (newPhone) {
+        // Check conflicts before creating new accounts
+        const duplicateUser = await User.findOne({
+          where: { phone: newPhone },
+          transaction
+        })
+        const duplicateGuardian = await Guardian.findOne({
+          where: { phone: newPhone },
+          transaction
+        })
+        if (duplicateUser || duplicateGuardian) {
+          await transaction.rollback()
+          return res.status(400).json({
+            success: false,
+            message: 'This phone number is already registered to another user'
+          })
+        }
+
+        if (newEmail) {
+          const duplicateEmail = await User.findOne({
+            where: { email: newEmail },
+            transaction
+          })
+          if (duplicateEmail) {
+            await transaction.rollback()
+            return res.status(400).json({
+              success: false,
+              message: 'This email address is already registered to another user'
+            })
+          }
+        }
+
+        const targetParentUser = await findOrCreateParentUser({
+          name: rest.guardianName || 'Parent',
+          phone: newPhone,
+          email: newEmail,
+          transaction
+        })
+
+        const targetGuardian = await findOrCreateGuardian({
+          userId: targetParentUser.id,
+          name: rest.guardianName || 'Parent',
+          phone: newPhone,
+          email: newEmail,
+          transaction
+        })
+
+        if (existingRelation) {
+          await existingRelation.destroy({ transaction })
+        }
+
+        await linkStudentGuardian({
+          studentId: student.id,
+          guardianId: targetGuardian.id,
+          relation: rest.guardianRelation || 'Guardian',
+          transaction
+        })
+      }
     }
 
     await student.update(rest, { transaction })
@@ -324,11 +491,53 @@ exports.updateStudent = async (req, res, next) => {
   }
 }
 
-exports.deleteStudent = async (req, res) => {
-  const student = await Student.findByPk(req.params.id)
-  if (!student) return res.status(404).json({ success: false, message: 'Student not found' })
-  await student.update({ isActive: false })
-  res.json({ success: true, message: 'Student deactivated' })
+exports.getDeletePreview = async (req, res, next) => {
+  try {
+    const student = await Student.findByPk(req.params.id)
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' })
+
+    const { canDeleteStudent } = require('../services/deleteValidationService')
+    const validation = await canDeleteStudent(student.id)
+
+    res.json({
+      success: true,
+      attendanceCount: validation.attendanceCount,
+      marksCount: validation.marksCount,
+      feesCount: validation.feesCount,
+      behaviourCount: validation.behaviourCount,
+      guardianLinksCount: validation.guardianLinksCount
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+exports.deleteStudent = async (req, res, next) => {
+  const t = await sequelize.transaction()
+
+  try {
+    const student = await Student.findByPk(req.params.id, { transaction: t })
+    if (!student) {
+      await t.rollback()
+      return res.status(404).json({ success: false, message: 'Student not found' })
+    }
+
+    if (student.isActive === false) {
+      await t.commit()
+      return res.json({ success: true, message: 'Student already inactive' })
+    }
+
+    // 1. Soft delete/deactivate student
+    await student.update({ isActive: false }, { transaction: t })
+
+    await t.commit()
+    res.json({ success: true, message: 'Student deactivated successfully' })
+  } catch (error) {
+    if (t && !t.finished) {
+      await t.rollback()
+    }
+    next(error)
+  }
 }
 
 exports.getUnderperformers = async (req, res) => {
@@ -363,4 +572,50 @@ exports.getMetrics = async (req, res) => {
   })
   if (!student) return res.status(404).json({ success: false, message: 'Student not found' })
   res.json({ success: true, data: student })
+}
+
+exports.restoreStudent = async (req, res, next) => {
+  const transaction = await sequelize.transaction()
+  try {
+    const student = await Student.findOne({
+      where: {
+        id: req.params.id,
+        ...schoolWhere(req)
+      },
+      transaction
+    })
+    if (!student) {
+      await transaction.rollback()
+      return res.status(404).json({ success: false, message: 'Student not found' })
+    }
+
+    if (student.isActive === true) {
+      await transaction.commit()
+      return res.json({ success: true, message: 'Student already active' })
+    }
+
+    await student.update({ isActive: true }, { transaction })
+
+    const { logActivity } = require('../services/activityService')
+    await logActivity(
+      req,
+      'restore_student',
+      `Restored student ${student.name}`,
+      {
+        studentId: student.id,
+        studentName: student.name,
+        schoolId: student.schoolId,
+        restoredBy: req.user.id
+      },
+      { transaction }
+    )
+
+    await transaction.commit()
+    res.json({ success: true, message: 'Student restored successfully' })
+  } catch (error) {
+    if (transaction && !transaction.finished) {
+      await transaction.rollback()
+    }
+    next(error)
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/config/theme.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../providers/auth_providers.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -23,21 +24,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     await Future.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
 
-    final result = await ref.read(authSessionProvider.notifier).checkAuthentication();
-    if (!mounted) return;
+    final prefs = ref.read(sharedPreferencesServiceProvider);
+    final loginType = prefs.getLoginType();
 
-    result.fold(
-      (failure) {
-        context.go('/login');
-      },
-      (session) {
-        if (session.requiresNormsAcceptance) {
+    if (loginType == 'parent') {
+      final parentToken = prefs.getParentToken();
+      if (parentToken != null && parentToken.isNotEmpty) {
+        context.go('/parent/home');
+        return;
+      }
+    } else if (loginType == 'teacher') {
+      final teacherToken = prefs.getTeacherToken();
+      if (teacherToken != null && teacherToken.isNotEmpty) {
+        final requiresNorms = prefs.getRequiresNormsAcceptance() ?? false;
+        if (requiresNorms) {
           context.go('/norms');
         } else {
           context.go('/home');
         }
-      },
-    );
+        return;
+      }
+    }
+
+    context.go('/login');
   }
 
   @override

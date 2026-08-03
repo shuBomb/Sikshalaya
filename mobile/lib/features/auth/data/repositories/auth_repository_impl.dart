@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dartz/dartz.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
@@ -104,5 +105,76 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> sendParentOtp(String phone) async {
+    try {
+      final data = await _remoteDataSource.sendParentOtp(phone);
+      if (data['success'] == true) {
+        return Right(data);
+      }
+      return Left(ServerFailure(data['message']?.toString() ?? 'Failed to send OTP'));
+    } on ApiException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> verifyParentOtp(String phone, String otp) async {
+    try {
+      final data = await _remoteDataSource.verifyParentOtp(phone, otp);
+      if (data['success'] == true && data['token'] != null) {
+        final token = data['token'] as String;
+        final selectedChildId = data['selectedChildId'] as int?;
+        final dataJson = jsonEncode(data);
+
+        await _sharedPrefs.saveParentSession(token, dataJson, selectedChildId);
+        return Right(data);
+      }
+      return Left(ServerFailure(data['message']?.toString() ?? 'Invalid verification code'));
+    } on ApiException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, dynamic>>> getCurrentParent() async {
+    try {
+      final data = await _remoteDataSource.getCurrentParent();
+      if (data['success'] == true) {
+        final token = _sharedPrefs.getParentToken() ?? '';
+        final selectedChildId = data['selectedChildId'] as int?;
+        final dataJson = jsonEncode(data);
+
+        await _sharedPrefs.saveParentSession(token, dataJson, selectedChildId);
+        return Right(data);
+      }
+      return Left(ServerFailure(data['message']?.toString() ?? 'Failed to get parent profile'));
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _sharedPrefs.clearParentSession();
+        return const Left(ServerFailure('Session expired. Please login again.'));
+      }
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> parentLogout() async {
+    try {
+      await _remoteDataSource.parentLogout();
+    } catch (_) {
+      // Ignore network errors on logout so the user is still logged out locally
+    } finally {
+      await _sharedPrefs.clearParentSession();
+    }
+    return const Right(null);
   }
 }

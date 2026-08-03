@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sikshalaya Parent App Unified Diagram</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      color: #1e293b;
+    }
+    p {
+      font-size: 14px;
+      margin-bottom: 24px;
+      color: #64748b;
+    }
+    #diagram-container {
+      width: 100%;
+      max-width: 1400px;
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      border: 1px solid #e2e8f0;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: 'default',
+        flowchart: {
+          useMaxWidth: false,
+          htmlLabels: true
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+  <h1>Sikshalaya Parent App: Unified Architecture & Flow Diagram</h1>
+  <p>End-to-End System Integration: Flutter App -> Riverpod Providers -> API -> Controllers -> DB & Firebase Cloud Messaging</p>
+  
+  <div id="diagram-container">
+    <div class="mermaid">
+flowchart TB
+    %% ===================================================
+    %% MOBILE APP LAYER (FLUTTER)
+    %% ===================================================
+    subgraph Mobile_App ["FLUTTER MOBILE CLIENT (PARENT APP)"]
+        %% Navigation & UI Screens
+        subgraph UI_Screens ["UI Screens & Navigation Routes"]
+            Splash["/splash<br/>(Splash Screen)"]
+            Login["/login<br/>(Onboarding Select / Mobile Input)"]
+            OTP["/verify-otp<br/>(6-Digit OTP Verification)"]
+            
+            subgraph ShellRoute ["Parent Bottom Navigation Shell (/parent)"]
+                Home["/parent/home<br/>(Dashboard Overview & Child Cards)"]
+                Fees["/parent/fees<br/>(Grouped Invoices & Filters)"]
+                Notifs["/parent/notifications<br/>(Alerts & School Notices)"]
+                Profile["/parent/profile<br/>(Profile Settings & Logout)"]
+            end
+
+            subgraph ChildDetails ["Child Details (/parent/child/:childId)"]
+                ChildShell["Child Detail Tabs Container"]
+                Tab1["Overview Tab<br/>(Academics/Attendance/Behaviour widgets)"]
+                Tab2["Attendance Tab<br/>(Date Range Present/Absent lists)"]
+                Tab3["Academics Tab<br/>(Subject Marks Ledger)"]
+                Tab4["Behaviour Tab<br/>(Point additions & logs)"]
+                Tab5["Fees Tab<br/>(Installments & Items)"]
+            end
+        end
+
+        %% State Management & Providers
+        subgraph Providers ["Riverpod State Providers"]
+            AuthSession["parentAuthSessionProvider<br/>(Holds JWT & Session State)"]
+            RefreshSession["refreshSessionProvider<br/>(Validates session token)"]
+            OverviewAgg["parentDashboardOverviewProvider<br/>(Aggregates metrics for Home)"]
+            InvoicesProv["parentInvoicesProvider<br/>(Combines fees for all kids)"]
+            NotifsNotifier["parentNotificationsProvider<br/>(Notices & Push Alerts)"]
+            UnreadCount["parentUnreadNotificationsCountProvider<br/>(Badge count)"]
+            
+            ChildDashboardFamily["childDashboardProvider(id)"]
+            ChildFeesFamily["childFeesProvider(id)"]
+            ChildAttendanceFamily["childAttendanceProvider(id)"]
+            ChildAcademicsFamily["childAssessmentsProvider(id)"]
+            ChildBehaviourFamily["childBehaviourProvider(id)"]
+        end
+
+        %% Data and Cache Modules
+        subgraph Data_Layer ["Network & Local Cache"]
+            DS["ParentRemoteDataSource<br/>(API Request Mapper)"]
+            ApiClient["ApiClient<br/>(Dio wrapper with Auth interceptor)"]
+            Prefs["SharedPreferencesService<br/>(Saves Token & Session local cache)"]
+            SyncService["NotificationSyncService<br/>(Merges cached notices & push list)"]
+            FCM_Client["FCM Client (FirebaseMessaging)"]
+        end
+    end
+
+    %% ===================================================
+    %% BACKEND LAYER (NODE.JS / EXPRESS)
+    %% ===================================================
+    subgraph Backend ["NODE.JS BACKEND SERVER"]
+        subgraph Routes ["Router Entrypoints (/api)"]
+            R_ParentAuth["/auth/parent/*<br/>(otp send / verify / me)"]
+            R_ParentDashboard["/parent/*<br/>(dashboard / notifications / child details)"]
+            R_Notices["/notices/*<br/>(notices list / mark read)"]
+            R_Tokens["/notifications/*<br/>(register / unregister fcm token)"]
+        end
+
+        subgraph Middlewares ["Security Guards & Verification"]
+            Protect["protect<br/>(JWT validation & user retrieval)"]
+            ChildProtect["parentChildProtect<br/>(Strict Guardian-Child relationship validation)"]
+        end
+
+        subgraph Controllers ["Controllers & Session Services"]
+            C_Auth["parentAuthController"]
+            C_Dashboard["parentDashboardController"]
+            C_Notif["parentNotificationController"]
+            S_Session["parentSessionService"]
+            S_Push["pushNotificationService<br/>(Generates Firebase payload)"]
+        end
+    end
+
+    %% ===================================================
+    %% DATABASE & EXTERNAL SERVICES
+    %% ===================================================
+    subgraph Infrastructure ["DB & CLOUD INFRASTRUCTURE"]
+        subgraph Database ["SQLite DB Schema (Sequelize Models)"]
+            T_Users["User Table<br/>(Stores Parent credentials & status)"]
+            T_Guardians["Guardian Table<br/>(Stores name, email, profile details)"]
+            T_StudentGuardian["StudentGuardian Table<br/>(Join table: guardianId <=> studentId)"]
+            T_Students["Student Table<br/>(Stores roll, classId, metrics)"]
+            T_Attendance["Attendance Table"]
+            T_Fees["Fee Table"]
+            T_Notices["Notice Table"]
+            T_Notifs["Notification Table"]
+            T_Tokens["DeviceToken Table<br/>(Maps active FCM tokens to userIds)"]
+        end
+        
+        Firebase_FCM["Firebase Cloud Messaging (FCM Gateway)"]
+    end
+
+    %% ===================================================
+    %% FLOWS & INTERCONNECTIONS
+    %% ===================================================
+    
+    %% Onboarding Flow
+    Splash -->|1. Token Check| Login
+    Login -->|2. Send OTP| OTP
+    OTP -->|3. Save verified session| AuthSession
+    AuthSession <-->|Sync Cache| Prefs
+
+    %% Routing Flow
+    OTP -->|4. Authenticated redirect| Home
+    Home -->|5. Click Child Card| ChildShell
+    ChildShell --> Tab1 & Tab2 & Tab3 & Tab4 & Tab5
+
+    %% State binding to UI
+    Home -.->|Watches| OverviewAgg
+    Fees -.->|Watches| InvoicesProv
+    Notifs -.->|Watches| NotifsNotifier
+    ChildShell -.->|Watches family providers| ChildDashboardFamily & ChildFeesFamily & ChildAttendanceFamily & ChildAcademicsFamily & ChildBehaviourFamily
+
+    %% Riverpod to Data Source
+    OverviewAgg & InvoicesProv & NotifsNotifier & ChildDashboardFamily & ChildFeesFamily & ChildAttendanceFamily & ChildAcademicsFamily & ChildBehaviourFamily -->|Trigger Network Call| DS
+    DS -->|Builds request| ApiClient
+
+    %% Client Network Requests to Backend Routing
+    ApiClient -->|GET / POST / PUT requests| Routes
+    
+    %% Route Routing inside Backend
+    R_ParentAuth --> C_Auth
+    R_ParentDashboard --> Protect
+    R_Notices --> Protect
+    R_Tokens --> Protect
+    
+    Protect -->|If accessing child resource| ChildProtect
+    ChildProtect --> C_Dashboard
+    Protect --> C_Notif
+    
+    C_Auth --> S_Session
+
+    %% Controllers to DB Query
+    S_Session & C_Dashboard & C_Notif --> DBQuery["Sequelize DB Query"]
+    DBQuery --> Database
+
+    %% Push Notification loop
+    Database -->|Admin/Teacher updates record| S_Push
+    S_Push -->|Find target user device tokens| T_Tokens
+    S_Push -->|Dispatch push messages| Firebase_FCM
+    Firebase_FCM -->|Push delivery| FCM_Client
+    FCM_Client -->|Invalidate local cache & refresh| SyncService
+    SyncService -->|Update unread count & list| NotifsNotifier & UnreadCount
+
+    %% Styling
+    classDef mobileStyle fill:#e1f5fe,stroke:#039be5,stroke-width:2px;
+    classDef backendStyle fill:#efebe9,stroke:#5d4037,stroke-width:2px;
+    classDef infraStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef uistyle fill:#ffffff,stroke:#0288d1,stroke-width:1px;
+    classDef dbstyle fill:#ffffff,stroke:#6a1b9a,stroke-width:1px;
+    
+    class Mobile_App mobileStyle;
+    class Backend backendStyle;
+    class Infrastructure infraStyle;
+    class Splash,Login,OTP,Home,Fees,Notifs,Profile,ChildShell,Tab1,Tab2,Tab3,Tab4,Tab5 uistyle;
+    class T_Users,T_Guardians,T_StudentGuardian,T_Students,T_Attendance,T_Fees,T_Notices,T_Notifs,T_Tokens dbstyle;
+    </div>
+  </div>
+</body>
+</html>

@@ -40,6 +40,7 @@ const PRINCIPAL_NAV_DEF = [
   { id: 'reports',           label: 'Reports',            permission: 'Export data' },
   { id: 'metrics',           label: '📊 Metrics Config',  permission: null },
   { id: 'notices',           label: 'Notices',            permission: null },
+  { id: 'fees',              label: 'Fees Config',        permission: null },
   { id: 'settings',          label: 'Settings',           permission: null },
 ]
 

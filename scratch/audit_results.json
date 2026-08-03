@@ -1,0 +1,540 @@
+{
+    "total_students_active": 86,
+    "total_students_inactive": 0,
+    "students_with_guardians_active": 3,
+    "students_with_guardians_all": 3,
+    "guardians_mult_children_active": 1,
+    "guardians_mult_children_all": 1,
+    "total_guardians": 2,
+    "total_guardians_active": 2,
+    "teachers_as_class_teachers": 5,
+    "teachers_active_as_class_teachers": 5,
+    "total_teachers": 6,
+    "total_teachers_active": 5,
+    "classes_with_active_students": 6,
+    "total_classes": 17,
+    "orphans": {
+        "student_guardians_to_student": 0,
+        "student_guardians_to_guardian": 0,
+        "students_to_class": 0,
+        "classes_to_teacher": 0,
+        "attendance_to_class": 0,
+        "fees_to_student": 0,
+        "marks_to_student": 0,
+        "marks_to_assessment": 0,
+        "behaviour_logs_to_student": 0,
+        "assessments_to_chapter": 0,
+        "teachers_to_user": 0,
+        "guardians_to_user": 0,
+        "device_tokens_to_user": 0,
+        "notifications_to_user": 0
+    },
+    "foreign_keys": [
+        {
+            "TABLE_NAME": "assessments",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "assessments_ibfk_277",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "assessments",
+            "COLUMN_NAME": "chapterId",
+            "CONSTRAINT_NAME": "assessments_ibfk_278",
+            "REFERENCED_TABLE_NAME": "chapters",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "attendance",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "attendance_ibfk_281",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "attendance",
+            "COLUMN_NAME": "classId",
+            "CONSTRAINT_NAME": "attendance_ibfk_282",
+            "REFERENCED_TABLE_NAME": "classes",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "behaviour_logs",
+            "COLUMN_NAME": "studentId",
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_280",
+            "REFERENCED_TABLE_NAME": "students",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "behaviour_logs",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_281",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "behaviour_logs",
+            "COLUMN_NAME": "behaviourMetricId",
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_282",
+            "REFERENCED_TABLE_NAME": "behaviour_metrics",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "behaviour_metrics",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "behaviour_metrics_ibfk_1",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "chapters",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "chapters_ibfk_1",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "classes",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "classes_ibfk_233",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "classes",
+            "COLUMN_NAME": "classTeacherId",
+            "CONSTRAINT_NAME": "classes_ibfk_234",
+            "REFERENCED_TABLE_NAME": "teachers",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "device_tokens",
+            "COLUMN_NAME": "userId",
+            "CONSTRAINT_NAME": "fk_device_tokens_user",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "fees",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "fees_ibfk_281",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "fees",
+            "COLUMN_NAME": "studentId",
+            "CONSTRAINT_NAME": "fees_ibfk_282",
+            "REFERENCED_TABLE_NAME": "students",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "guardians",
+            "COLUMN_NAME": "userId",
+            "CONSTRAINT_NAME": "guardians_ibfk_1",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "marks",
+            "COLUMN_NAME": "assessmentId",
+            "CONSTRAINT_NAME": "marks_ibfk_277",
+            "REFERENCED_TABLE_NAME": "assessments",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "marks",
+            "COLUMN_NAME": "studentId",
+            "CONSTRAINT_NAME": "marks_ibfk_278",
+            "REFERENCED_TABLE_NAME": "students",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "notices",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "notices_ibfk_179",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "notices",
+            "COLUMN_NAME": "createdBy",
+            "CONSTRAINT_NAME": "notices_ibfk_180",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "notifications",
+            "COLUMN_NAME": "userId",
+            "CONSTRAINT_NAME": "notifications_ibfk_1",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "school_settings",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "school_settings_ibfk_1",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "schools",
+            "COLUMN_NAME": "principalId",
+            "CONSTRAINT_NAME": "schools_ibfk_1",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "student_guardians",
+            "COLUMN_NAME": "studentId",
+            "CONSTRAINT_NAME": "student_guardians_ibfk_7",
+            "REFERENCED_TABLE_NAME": "students",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "student_guardians",
+            "COLUMN_NAME": "guardianId",
+            "CONSTRAINT_NAME": "student_guardians_ibfk_8",
+            "REFERENCED_TABLE_NAME": "guardians",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "students",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "students_ibfk_281",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "students",
+            "COLUMN_NAME": "classId",
+            "CONSTRAINT_NAME": "students_ibfk_282",
+            "REFERENCED_TABLE_NAME": "classes",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teacher_norm_acceptances",
+            "COLUMN_NAME": "teacherId",
+            "CONSTRAINT_NAME": "teacher_norm_acceptances_ibfk_27",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teacher_norm_acceptances",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "teacher_norm_acceptances_ibfk_28",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teacher_performance_logs",
+            "COLUMN_NAME": "teacherId",
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_29",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teacher_performance_logs",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_30",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teacher_performance_logs",
+            "COLUMN_NAME": "loggedBy",
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_31",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teachers",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "teachers_ibfk_233",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "teachers",
+            "COLUMN_NAME": "userId",
+            "CONSTRAINT_NAME": "teachers_ibfk_234",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "user_notice_reads",
+            "COLUMN_NAME": "userId",
+            "CONSTRAINT_NAME": "user_notice_reads_ibfk_1",
+            "REFERENCED_TABLE_NAME": "users",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "user_notice_reads",
+            "COLUMN_NAME": "noticeId",
+            "CONSTRAINT_NAME": "user_notice_reads_ibfk_2",
+            "REFERENCED_TABLE_NAME": "notices",
+            "REFERENCED_COLUMN_NAME": "id"
+        },
+        {
+            "TABLE_NAME": "users",
+            "COLUMN_NAME": "schoolId",
+            "CONSTRAINT_NAME": "users_ibfk_1",
+            "REFERENCED_TABLE_NAME": "schools",
+            "REFERENCED_COLUMN_NAME": "id"
+        }
+    ],
+    "cascades": [
+        {
+            "CONSTRAINT_NAME": "assessments_ibfk_277",
+            "TABLE_NAME": "assessments",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "assessments_ibfk_278",
+            "TABLE_NAME": "assessments",
+            "REFERENCED_TABLE_NAME": "chapters",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "attendance_ibfk_281",
+            "TABLE_NAME": "attendance",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "attendance_ibfk_282",
+            "TABLE_NAME": "attendance",
+            "REFERENCED_TABLE_NAME": "classes",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_280",
+            "TABLE_NAME": "behaviour_logs",
+            "REFERENCED_TABLE_NAME": "students",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_281",
+            "TABLE_NAME": "behaviour_logs",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "behaviour_logs_ibfk_282",
+            "TABLE_NAME": "behaviour_logs",
+            "REFERENCED_TABLE_NAME": "behaviour_metrics",
+            "DELETE_RULE": "SET NULL",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "behaviour_metrics_ibfk_1",
+            "TABLE_NAME": "behaviour_metrics",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "SET NULL",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "chapters_ibfk_1",
+            "TABLE_NAME": "chapters",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "classes_ibfk_233",
+            "TABLE_NAME": "classes",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "classes_ibfk_234",
+            "TABLE_NAME": "classes",
+            "REFERENCED_TABLE_NAME": "teachers",
+            "DELETE_RULE": "SET NULL",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "fees_ibfk_281",
+            "TABLE_NAME": "fees",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "fees_ibfk_282",
+            "TABLE_NAME": "fees",
+            "REFERENCED_TABLE_NAME": "students",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "fk_device_tokens_user",
+            "TABLE_NAME": "device_tokens",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "guardians_ibfk_1",
+            "TABLE_NAME": "guardians",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "marks_ibfk_277",
+            "TABLE_NAME": "marks",
+            "REFERENCED_TABLE_NAME": "assessments",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "marks_ibfk_278",
+            "TABLE_NAME": "marks",
+            "REFERENCED_TABLE_NAME": "students",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "notices_ibfk_179",
+            "TABLE_NAME": "notices",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "notices_ibfk_180",
+            "TABLE_NAME": "notices",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "notifications_ibfk_1",
+            "TABLE_NAME": "notifications",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "schools_ibfk_1",
+            "TABLE_NAME": "schools",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "school_settings_ibfk_1",
+            "TABLE_NAME": "school_settings",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "students_ibfk_281",
+            "TABLE_NAME": "students",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "students_ibfk_282",
+            "TABLE_NAME": "students",
+            "REFERENCED_TABLE_NAME": "classes",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "student_guardians_ibfk_7",
+            "TABLE_NAME": "student_guardians",
+            "REFERENCED_TABLE_NAME": "students",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "student_guardians_ibfk_8",
+            "TABLE_NAME": "student_guardians",
+            "REFERENCED_TABLE_NAME": "guardians",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teachers_ibfk_233",
+            "TABLE_NAME": "teachers",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teachers_ibfk_234",
+            "TABLE_NAME": "teachers",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "SET NULL",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teacher_norm_acceptances_ibfk_27",
+            "TABLE_NAME": "teacher_norm_acceptances",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teacher_norm_acceptances_ibfk_28",
+            "TABLE_NAME": "teacher_norm_acceptances",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_29",
+            "TABLE_NAME": "teacher_performance_logs",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_30",
+            "TABLE_NAME": "teacher_performance_logs",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "teacher_performance_logs_ibfk_31",
+            "TABLE_NAME": "teacher_performance_logs",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "NO ACTION",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "users_ibfk_1",
+            "TABLE_NAME": "users",
+            "REFERENCED_TABLE_NAME": "schools",
+            "DELETE_RULE": "SET NULL",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "user_notice_reads_ibfk_1",
+            "TABLE_NAME": "user_notice_reads",
+            "REFERENCED_TABLE_NAME": "users",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        },
+        {
+            "CONSTRAINT_NAME": "user_notice_reads_ibfk_2",
+            "TABLE_NAME": "user_notice_reads",
+            "REFERENCED_TABLE_NAME": "notices",
+            "DELETE_RULE": "CASCADE",
+            "UPDATE_RULE": "CASCADE"
+        }
+    ]
+}

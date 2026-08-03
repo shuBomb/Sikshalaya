@@ -137,13 +137,30 @@ router.put('/:id', authorize('superadmin','principal'), async (req, res) => {
   res.json({ success: true, data: cls })
 })
 
+router.get('/:id/delete-preview', authorize('superadmin','principal'), async (req, res, next) => {
+  try {
+    const cls = await Class.findByPk(req.params.id)
+    if (!cls) return res.status(404).json({ success: false, message: 'Class not found' })
+
+    const { canDeleteClass } = require('../services/deleteValidationService')
+    const validation = await canDeleteClass(cls.id)
+
+    res.json({
+      success: true,
+      studentCount: validation.studentCount,
+      attendanceCount: validation.attendanceCount,
+      assessmentCount: validation.assessmentCount
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
 router.delete('/:id', authorize('superadmin','principal'), async (req, res) => {
-  const cls = await Class.findByPk(req.params.id)
-  if (!cls) return res.status(404).json({ success: false, message: 'Class not found' })
-  const students = await Student.count({ where: { classId: cls.id } })
-  if (students > 0) return res.status(400).json({ success: false, message: `Cannot delete — ${students} students in this class` })
-  await cls.destroy()
-  res.json({ success: true, message: 'Class deleted' })
+  res.status(400).json({
+    success: false,
+    message: 'Class deletion is disabled.'
+  })
 })
 
 module.exports = router

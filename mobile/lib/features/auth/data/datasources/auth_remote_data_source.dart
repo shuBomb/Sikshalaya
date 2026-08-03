@@ -34,4 +34,28 @@ class AuthRemoteDataSource {
     final data = response.data as Map<String, dynamic>;
     return data['success'] == true;
   }
+
+  Future<Map<String, dynamic>> sendParentOtp(String phone) async {
+    final response = await _apiClient.post(ApiConstants.sendParentOtp, data: {
+      'phone': phone.trim(),
+    });
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> verifyParentOtp(String phone, String otp) async {
+    final response = await _apiClient.post(ApiConstants.verifyParentOtp, data: {
+      'phone': phone.trim(),
+      'otp': otp.trim(),
+    });
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getCurrentParent() async {
+    final response = await _apiClient.get(ApiConstants.currentParent);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<void> parentLogout() async {
+    await _apiClient.post(ApiConstants.parentLogout);
+  }
 }

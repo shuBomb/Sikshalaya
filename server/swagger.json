@@ -1105,6 +1105,91 @@
       }
     },
 
+    "/notices": {
+      "get": {
+        "tags": ["Notices"],
+        "summary": "List school notices (filtered by user audience)",
+        "responses": {
+          "200": {
+            "description": "List of active notices for user role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "title": { "type": "string" },
+                          "body": { "type": "string" },
+                          "priority": { "type": "string" },
+                          "audience": { "type": "string" },
+                          "createdAt": { "type": "string", "format": "date-time" },
+                          "type": { "type": "string", "example": "notice" },
+                          "isRead": { "type": "boolean" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "/notices/unread-count": {
+      "get": {
+        "tags": ["Notices"],
+        "summary": "Get unread notices count",
+        "responses": {
+          "200": {
+            "description": "Unread count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "count": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "/notices/read-all": {
+      "post": {
+        "tags": ["Notices"],
+        "summary": "Mark all active notices as read",
+        "responses": {
+          "200": { "description": "All marked read" }
+        }
+      }
+    },
+
+    "/notices/{id}/read": {
+      "post": {
+        "tags": ["Notices"],
+        "summary": "Mark a single notice as read",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Notice marked read" },
+          "404": { "description": "Notice not found" }
+        }
+      }
+    },
+
     "/auth/parent/send-otp": {
       "post": {
         "tags": ["Parent Auth"],
@@ -1445,7 +1530,10 @@
                   "type": "object",
                   "properties": {
                     "success": { "type": "boolean", "example": true },
-                    "unreadCount": { "type": "integer", "example": 3 }
+                    "notifications": { "type": "integer", "example": 3 },
+                    "notices": { "type": "integer", "example": 2 },
+                    "total": { "type": "integer", "example": 5 },
+                    "count": { "type": "integer", "example": 5 }
                   }
                 }
               }

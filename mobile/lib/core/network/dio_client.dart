@@ -27,6 +27,8 @@ class TokenInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    // TODO(Backlog): Resolve token based on request path rather than global loginType.
+    // e.g., if path.contains('/parent/'), retrieve parent token directly, else fall back to teacher token.
     final token = _sharedPrefs.getToken();
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';

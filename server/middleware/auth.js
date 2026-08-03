@@ -13,8 +13,12 @@ const protect = async (req, res, next) => {
     req.user = await User.findByPk(decoded.id, {
       attributes: { exclude: ['password'] },
     })
-    if (!req.user || !req.user.isActive) {
+    if (!req.user || req.user.status !== 'ACTIVE') {
       return res.status(401).json({ success: false, message: 'Account inactive or not found' })
+    }
+    const decodedVersion = decoded.tokenVersion !== undefined ? decoded.tokenVersion : 0
+    if (decodedVersion !== req.user.tokenVersion) {
+      return res.status(401).json({ success: false, message: 'Session expired. Please log in again.' })
     }
     next()
   } catch {

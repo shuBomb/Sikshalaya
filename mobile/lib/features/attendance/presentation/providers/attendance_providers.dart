@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:SIKSHALAYA/core/providers/core_providers.dart';
-import 'package:SIKSHALAYA/features/student/data/models/student_model.dart';
-import 'package:SIKSHALAYA/features/student/presentation/providers/student_providers.dart';
-import 'package:SIKSHALAYA/features/student/domain/repositories/student_repository.dart';
+import 'package:sikshalaya/core/providers/core_providers.dart';
+import 'package:sikshalaya/features/student/data/models/student_model.dart';
+import 'package:sikshalaya/features/student/presentation/providers/student_providers.dart';
+import 'package:sikshalaya/features/student/domain/repositories/student_repository.dart';
 import '../../data/datasources/attendance_remote_data_source.dart';
 import '../../data/repositories/attendance_repository_impl.dart';
 import '../../domain/repositories/attendance_repository.dart';

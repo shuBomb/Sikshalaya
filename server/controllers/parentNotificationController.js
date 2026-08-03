@@ -1,5 +1,6 @@
-const { Notification } = require('../models')
+const { Notification, Notice, UserNoticeRead, Guardian, StudentGuardian, Student } = require('../models')
 const { Op } = require('sequelize')
+const { sequelize } = require('../config/db')
 
 /**
  * GET /api/parent/notifications
@@ -33,12 +34,19 @@ exports.list = async (req, res, next) => {
       offset
     })
 
+    const notificationsWithType = rows.map(n => {
+      const plain = n.get({ plain: true })
+      plain.type = 'notification'
+      plain.isRead = plain.read
+      return plain
+    })
+
     res.json({
       success: true,
       page,
       limit,
       total: count,
-      notifications: rows
+      notifications: notificationsWithType
     })
   } catch (err) {
     next(err)
@@ -47,13 +55,27 @@ exports.list = async (req, res, next) => {
 
 /**
  * GET /api/parent/notifications/unread-count
- * Get count of unread and active notifications for mobile badge display
+ * Get count of unread and active notifications and notices for mobile badge display
  */
 exports.getUnreadCount = async (req, res, next) => {
   try {
-    const count = await Notification.count({
+    const parentUserId = req.user.id
+    let schoolId = req.user.schoolId
+
+    const guardian = await Guardian.findOne({ where: { userId: parentUserId } })
+    if (guardian) {
+      const link = await StudentGuardian.findOne({
+        where: { guardianId: guardian.id },
+        include: [{ model: Student, where: { isActive: true }, required: true }]
+      })
+      if (link && link.Student) {
+        schoolId = link.Student.schoolId
+      }
+    }
+
+    const notifications = await Notification.count({
       where: {
-        userId: req.user.id,
+        userId: parentUserId,
         read: false,
         [Op.or]: [
           { expiresAt: null },
@@ -62,9 +84,30 @@ exports.getUnreadCount = async (req, res, next) => {
       }
     })
 
+    const notices = await Notice.count({
+      where: {
+        schoolId,
+        isActive: true,
+        audience: {
+          [Op.in]: [
+            'ALL', 'PARENTS',
+            'Parents', 'All', 'All parents', 'Students & Parents', 'parents', 'all', 'all parents', 'students & parents'
+          ]
+        },
+        id: {
+          [Op.notIn]: sequelize.literal(`(SELECT noticeId FROM user_notice_reads WHERE userId = ${parentUserId})`)
+        }
+      }
+    })
+
+    const total = notifications + notices
+
     res.json({
       success: true,
-      count
+      notifications,
+      notices,
+      total,
+      count: total
     })
   } catch (err) {
     next(err)

@@ -21,7 +21,7 @@ exports.sendOtp = async (req, res, next) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'No parent account found with this phone number' })
     }
-    if (!user.isActive) {
+    if (user.status !== 'ACTIVE') {
       return res.status(401).json({ success: false, message: 'Your parent account is suspended or inactive' })
     }
 
@@ -151,7 +151,7 @@ exports.verifyOtp = async (req, res, next) => {
       await t.rollback()
       return res.status(404).json({ success: false, message: 'No parent account found with this phone number' })
     }
-    if (!user.isActive) {
+    if (user.status !== 'ACTIVE') {
       await t.rollback()
       return res.status(401).json({ success: false, message: 'Your parent account is suspended or inactive' })
     }

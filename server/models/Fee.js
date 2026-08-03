@@ -18,8 +18,16 @@ const Fee = sequelize.define('Fee', {
       if (fee.changed('paidAmount') || fee.changed('totalAmount') || fee.changed('dueDate')) {
         if (parseFloat(fee.paidAmount) >= parseFloat(fee.totalAmount)) {
           fee.status = 'paid'
-        } else if (fee.dueDate && new Date(fee.dueDate) < new Date()) {
-          fee.status = 'overdue'
+        } else if (fee.dueDate) {
+          const today = new Date()
+          today.setHours(0, 0, 0, 0)
+          const due = new Date(fee.dueDate)
+          due.setHours(0, 0, 0, 0)
+          if (due < today) {
+            fee.status = 'overdue'
+          } else {
+            fee.status = 'pending'
+          }
         } else {
           fee.status = 'pending'
         }

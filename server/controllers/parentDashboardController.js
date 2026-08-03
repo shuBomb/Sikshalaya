@@ -1,5 +1,5 @@
 const { Op } = require('sequelize')
-const { Student, School, Class, StudentGuardian, Notice, Mark, Assessment, Attendance, Fee, BehaviourLog, BehaviourMetric } = require('../models')
+const { Student, School, Class, StudentGuardian, Notice, Mark, Assessment, Attendance, Fee, BehaviourLog, BehaviourMetric, Teacher } = require('../models')
 const { getParentSessionData } = require('../services/parentSessionService')
 
 // 1. GET /api/parent/children
@@ -21,7 +21,17 @@ exports.getChildProfile = async (req, res, next) => {
     const student = await Student.findByPk(req.studentId, {
       include: [
         { model: School, attributes: ['id', 'name', 'city', 'state', 'phone'] },
-        { model: Class, attributes: ['id', 'name', 'section'] }
+        {
+          model: Class,
+          attributes: ['id', 'name', 'section', 'classTeacherId'],
+          include: [
+            {
+              model: Teacher,
+              as: 'classTeacher',
+              attributes: ['id', 'name']
+            }
+          ]
+        }
       ]
     })
     if (!student) {
@@ -48,7 +58,14 @@ exports.getChildProfile = async (req, res, next) => {
           section: student.section,
           rollNo: student.rollNo,
           School: student.School ? { name: student.School.name, city: student.School.city } : null,
-          Class: student.Class ? { name: student.Class.name, section: student.Class.section } : null
+          Class: student.Class ? {
+            name: student.Class.name,
+            section: student.Class.section,
+            classTeacher: student.Class.classTeacher ? {
+              id: student.Class.classTeacher.id,
+              name: student.Class.classTeacher.name
+            } : null
+          } : null
         },
         relation: relationLink ? relationLink.relation : 'Guardian'
       }
@@ -71,7 +88,10 @@ exports.getChildDashboard = async (req, res, next) => {
         schoolId: student.schoolId,
         isActive: true,
         audience: {
-          [Op.in]: ['Parents', 'All', 'All parents', 'Students & Parents']
+          [Op.in]: [
+            'ALL', 'PARENTS',
+            'Parents', 'All', 'All parents', 'Students & Parents', 'parents', 'all', 'all parents', 'students & parents'
+          ]
         },
         [Op.or]: [
           { expiresAt: null },
@@ -83,13 +103,13 @@ exports.getChildDashboard = async (req, res, next) => {
       limit: 5
     })
 
-    // Fetch latest 3 published assessments/marks
+    // Fetch latest 3 published or completed assessments/marks
     const recentMarks = await Mark.findAll({
       where: { studentId: req.studentId },
       include: [
         {
           model: Assessment,
-          where: { status: 'published' },
+          where: { status: { [Op.in]: ['completed', 'published'] } },
           attributes: ['id', 'title', 'subjectId', 'maxMarks', 'type', 'conductedOn']
         }
       ],
@@ -246,7 +266,7 @@ exports.getChildAssessments = async (req, res, next) => {
       include: [
         {
           model: Assessment,
-          where: { status: 'published' },
+          where: { status: { [Op.in]: ['completed', 'published'] } },
           attributes: ['id', 'title', 'subjectId', 'type', 'maxMarks', 'passMarks', 'conductedOn']
         }
       ],

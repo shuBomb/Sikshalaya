@@ -33,7 +33,7 @@ const getTermReportData = async (studentId, term) => {
 
   const school = await School.findByPk(student.schoolId)
   const principal = await User.findOne({
-    where: { role: 'principal', schoolId: student.schoolId, isActive: true },
+    where: { role: 'principal', schoolId: student.schoolId, status: 'ACTIVE' },
     attributes: ['name']
   })
   const cls = student.Class
