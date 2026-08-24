@@ -88,6 +88,10 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> {
     final parent = sessionState.parentUser;
     final children = sessionState.children;
 
+    final profileAsync = ref.watch(parentProfileProvider);
+    final parentProfile = profileAsync.value;
+    final avatarUrl = parentProfile?.avatarUrl ?? parent?.avatarUrl;
+
     final unreadCountAsync = ref.watch(parentUnreadNotificationsCountProvider);
     final notificationsAsync = ref.watch(parentNotificationsProvider);
     final overviewAsync = ref.watch(parentDashboardOverviewProvider);
@@ -95,7 +99,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> {
     final unreadCount = unreadCountAsync.value ?? 0;
 
     // Generate initials fallback
-    final parentName = parent?.name ?? 'Parent';
+    final parentName = parentProfile?.name ?? parent?.name ?? 'Parent';
     final initials = parentName
         .trim()
         .split(' ')
@@ -109,7 +113,12 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> {
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _handleRefresh,
+          onRefresh: () async {
+            await Future.wait([
+              _handleRefresh(),
+              ref.refresh(parentProfileProvider.future),
+            ]);
+          },
           color: AppColors.blue,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -121,7 +130,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> {
                 Row(
                   children: [
                     CachedNetworkImage(
-                      imageUrl: parent?.avatarUrl ?? '',
+                      imageUrl: avatarUrl ?? '',
                       imageBuilder: (context, imageProvider) => CircleAvatar(
                         radius: 24,
                         backgroundImage: imageProvider,

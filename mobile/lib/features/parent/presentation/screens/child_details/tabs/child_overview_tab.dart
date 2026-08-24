@@ -16,9 +16,15 @@ class ChildOverviewTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(childDashboardProvider(childId));
+    final attendanceAsync = ref.watch(childAttendanceProvider(childId));
 
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(childDashboardProvider(childId).future),
+      onRefresh: () async {
+        await Future.wait([
+          ref.refresh(childDashboardProvider(childId).future),
+          ref.refresh(childAttendanceProvider(childId).future),
+        ]);
+      },
       color: AppColors.blue,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -108,9 +114,16 @@ class ChildOverviewTab extends ConsumerWidget {
                     Expanded(
                       child: _buildMetricCard(
                         label: 'Attendance',
-                        value: dashboard.punctualityPct != null
-                            ? '${dashboard.punctualityPct!.toStringAsFixed(1)}%'
-                            : '--',
+                        value: attendanceAsync.when(
+                          data: (a) => '${a.percentage.toStringAsFixed(1)}%',
+                          error: (err, stack) {
+                            print('DEBUG: attendanceAsync error: $err\n$stack');
+                            return dashboard.punctualityPct != null
+                                ? '${dashboard.punctualityPct!.toStringAsFixed(1)}%'
+                                : '--';
+                          },
+                          loading: () => '...',
+                        ),
                         icon: Icons.calendar_today_outlined,
                         color: AppColors.green,
                         onTap: () => onSwitchTab(1), // Switch to Attendance

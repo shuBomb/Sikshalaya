@@ -16,7 +16,7 @@ class FinanceChildSelector extends ConsumerWidget {
     if (children.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 110,
+      height: 125,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -34,8 +34,8 @@ class FinanceChildSelector extends ConsumerWidget {
             },
             child: Container(
               width: 140,
-              margin: const EdgeInsets.only(right: 12),
-              padding: const EdgeInsets.all(12),
+              margin: const EdgeInsets.only(right: 12, top: 4, bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.blue.withOpacity(0.1) : Colors.white,
                 border: Border.all(
@@ -46,33 +46,41 @@ class FinanceChildSelector extends ConsumerWidget {
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   CircleAvatar(
-                    radius: 20,
+                    radius: 18,
                     backgroundColor: isAllChildren ? AppColors.blue.withOpacity(0.2) : AppColors.muted.withOpacity(0.1),
                     child: isAllChildren 
-                        ? const Icon(Icons.family_restroom, size: 20, color: AppColors.blue)
-                        : const Icon(Icons.person, size: 20, color: AppColors.muted),
+                        ? const Icon(Icons.family_restroom, size: 18, color: AppColors.blue)
+                        : const Icon(Icons.person, size: 18, color: AppColors.muted),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    isAllChildren ? 'All Children' : children[index - 1].name,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected ? AppColors.blue : AppColors.ink,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  if (!isAllChildren)
-                    Text(
-                      children[index - 1].className ?? 'Unknown Class',
-                      style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                  const SizedBox(height: 6),
+                  Flexible(
+                    child: Text(
+                      isAllChildren ? 'All Children' : children[index - 1].name,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                        color: isSelected ? AppColors.blue : AppColors.ink,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                     ),
+                  ),
+                  if (!isAllChildren) ...[
+                    const SizedBox(height: 2),
+                    Flexible(
+                      child: Text(
+                        children[index - 1].className ?? 'Unknown Class',
+                        style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
