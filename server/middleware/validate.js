@@ -65,11 +65,27 @@ const parentProfileUpdateRules = [
   handleValidation,
 ]
 
+const leaveApplicationRules = [
+  body('leaveType').isIn(['Casual Leave', 'Sick Leave', 'Earned Leave', 'Maternity/Paternity Leave', 'Other']).withMessage('Invalid leave type'),
+  body('startDate').isISO8601().withMessage('Valid start date is required'),
+  body('endDate').isISO8601().withMessage('Valid end date is required'),
+  body('reason').trim().notEmpty().withMessage('Reason is required'),
+  handleValidation,
+]
+
+const leaveApplicationStatusRules = [
+  body('status').isIn(['Approved', 'Rejected']).withMessage('Status must be Approved or Rejected'),
+  body('adminComments').optional({ checkFalsy: true }).trim().isString().withMessage('Admin comments must be text'),
+  handleValidation,
+]
+
 module.exports = {
   schoolRules,
   userRules,
   teacherRules,
   parentSendOtpRules,
   parentVerifyOtpRules,
-  parentProfileUpdateRules
+  parentProfileUpdateRules,
+  leaveApplicationRules,
+  leaveApplicationStatusRules
 }

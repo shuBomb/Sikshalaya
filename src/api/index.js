@@ -199,4 +199,9 @@ export const activityLogs = {
   list: () => api.get('/activity-logs'),
 }
 
+export const leaveApplications = {
+  getAll: (params) => api.get('/leave-applications', { params }),
+  updateStatus: (id, status, adminComments) => api.patch(`/leave-applications/${id}/status`, { status, adminComments })
+}
+
 

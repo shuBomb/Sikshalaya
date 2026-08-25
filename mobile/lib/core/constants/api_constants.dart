@@ -43,6 +43,9 @@ class ApiConstants {
   static const String performanceSummary = '/teacher-performance/me/summary';
   static const String requestAccountDeletion = '/teachers/me/request-deletion';
 
+  // Leave Applications
+  static const String leaveApplications = '/leave-applications/me';
+
   // Attendance
 
   static const String attendance = '/attendance';

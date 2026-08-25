@@ -9,6 +9,7 @@ import PrincipalAdmin from './pages/PrincipalAdmin.jsx'
 import Login from './pages/Login.jsx'
 import BehaviourMetrics from './pages/BehaviourMetrics.jsx'
 import TeacherPerformanceLogs from './pages/TeacherPerformanceLogs.jsx'
+import LeaveApplications from './pages/LeaveApplications.jsx'
 import { hasPermission } from './permissions.js'
 
 const SUPER_NAV = [
@@ -20,6 +21,7 @@ const SUPER_NAV = [
   { id: 'teacher-norms', label: 'Teacher Norms' },
   { id: 'metrics',      label: '📊 Metrics Config' },
   { id: 'reports',      label: 'Reports' },
+  { id: 'leave-apps',   label: 'Leave Applications' },
   { id: 'activity',     label: 'Activity' },
   { id: 'permissions',  label: 'Permissions' },
   { id: 'settings',     label: 'Settings' },
@@ -40,6 +42,7 @@ const PRINCIPAL_NAV_DEF = [
   { id: 'reports',           label: 'Reports',            permission: 'Export data' },
   { id: 'metrics',           label: '📊 Metrics Config',  permission: null },
   { id: 'notices',           label: 'Notices',            permission: null },
+  { id: 'leave-apps',        label: 'Leave Applications', permission: null },
   { id: 'fees',              label: 'Fees Config',        permission: null },
   { id: 'settings',          label: 'Settings',           permission: null },
 ]
@@ -221,6 +224,7 @@ function AppShell() {
   const renderContent = () => {
     if (activeView === 'metrics') return <BehaviourMetrics />
     if (activeView === 'teacher-performance') return <TeacherPerformanceLogs />
+    if (activeView === 'leave-apps') return <LeaveApplications />
     if (isSuperAdmin) return <SuperAdmin activeView={superView} />
     return <PrincipalAdmin activeView={principalView} />
   }

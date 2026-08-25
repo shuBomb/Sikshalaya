@@ -23,6 +23,7 @@ const OtpVerification = require('./OtpVerification')
 const UserNoticeRead = require('./UserNoticeRead')
 const DeviceToken = require('./DeviceToken')
 const VerificationToken = require('./VerificationToken')
+const LeaveApplication = require('./LeaveApplication')
 
 // Phase 1 Fee Models
 const AcademicYear = require('./AcademicYear')
@@ -67,6 +68,12 @@ School.hasMany(Teacher, { foreignKey: 'schoolId', onDelete: 'CASCADE' })
 Teacher.belongsTo(School, { foreignKey: 'schoolId' })
 Teacher.belongsTo(User, { foreignKey: 'userId', as: 'user' })
 User.hasOne(Teacher, { foreignKey: 'userId', as: 'teacherProfile' })
+
+// LeaveApplication associations
+School.hasMany(LeaveApplication, { foreignKey: 'schoolId', onDelete: 'CASCADE' })
+LeaveApplication.belongsTo(School, { foreignKey: 'schoolId' })
+Teacher.hasMany(LeaveApplication, { foreignKey: 'teacherId', onDelete: 'CASCADE' })
+LeaveApplication.belongsTo(Teacher, { foreignKey: 'teacherId', as: 'teacher' })
 
 //Guardian <-> user Mapping
 Guardian.belongsTo(User, {
@@ -311,7 +318,7 @@ module.exports = {
   Attendance, Fee, Chapter, Assessment, Mark,
   BehaviourLog, BehaviourMetric, Notification, ActivityLog,
   SchoolSettings, Notice, AssessmentType, TeacherPerformanceLog, TeacherNormAcceptance,
-  OtpVerification, UserNoticeRead, DeviceToken, VerificationToken,
+  OtpVerification, UserNoticeRead, DeviceToken, VerificationToken, LeaveApplication,
   
   // Phase 1 Fee Models
   AcademicYear, FinancialSettings, FeeHead, FeeStructure, FeeStructureItem, LateFeeRule,

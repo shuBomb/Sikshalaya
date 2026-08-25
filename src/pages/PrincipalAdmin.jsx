@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { dashboard, students as studentsApi, teachers as teachersApi, classes as classesApi, attendance as attendanceApi, chapters as chaptersApi, assessments as assessmentsApi, notices as noticesApi, settings as settingsApi } from '../api'
 import { hasPermission } from '../permissions.js'
 import FeesView from './FeesView'
+import StudentProfileModal from '../components/StudentProfileModal'
 
 const C = {
   blue: '#2563EB', green: '#10B981', yellow: '#F59E0B',
@@ -301,6 +302,7 @@ function StudentsView() {
   const [classFilter, setClassFilter] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [editS, setEditS] = useState(null)
+  const [profileStudent, setProfileStudent] = useState(null)
   const [delTarget, setDelTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [page, setPage] = useState(1)
@@ -385,6 +387,7 @@ function StudentsView() {
 
       {showAdd && <StudentModal classes={classes} onClose={() => setShowAdd(false)} onSaved={() => { setShowAdd(false); load() }} />}
       {editS && <StudentModal student={editS} classes={classes} onClose={() => setEditS(null)} onSaved={() => { setEditS(null); load() }} />}
+      {profileStudent && <StudentProfileModal student={profileStudent} onClose={() => setProfileStudent(null)} />}
       {delTarget && <ConfirmModal message={`Remove student "${delTarget.name}"?`} loading={deleting} onConfirm={doDelete} onCancel={() => setDelTarget(null)} />}
 
       {/* Tab filters */}
@@ -432,7 +435,12 @@ function StudentsView() {
                   )}
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, color: C.ink }}>{s.name}</div>
+                  <div 
+                    onClick={() => setProfileStudent(s)}
+                    style={{ fontWeight: 600, color: C.blue, cursor: 'pointer', textDecoration: 'underline' }}
+                  >
+                    {s.name}
+                  </div>
                   <div style={{ fontSize: 10, color: C.muted }}>{s.admissionNo}</div>
                 </div>
               </div>

@@ -4,7 +4,6 @@ import '../services/shared_preferences_service.dart';
 
 class DioClient {
   final Dio _dio;
-
   static const String _defaultBaseUrl = 'http://168.144.121.95/api';
 
   DioClient(SharedPreferencesService sharedPrefs)

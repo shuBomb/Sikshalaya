@@ -21,6 +21,7 @@ import '../../../features/marks/presentation/screens/marks_entry_screen.dart';
 import '../../../features/marks/presentation/screens/marks_picker_screen.dart';
 import '../../../features/notifications/presentation/screens/notification_center_screen.dart';
 import '../../../features/profile/presentation/screens/profile_screen.dart';
+import '../../../features/profile/presentation/screens/leave_application_screen.dart';
 import '../../../features/insights/presentation/screens/insights_class_screen.dart';
 import '../../../features/insights/presentation/screens/student_overview_screen.dart';
 import '../../../features/student/presentation/screens/student_profile_screen.dart';
@@ -169,6 +170,7 @@ class AppRouter {
         ],
       ),
       GoRoute(path: '/insights', builder: (context, state) => const InsightsClassScreen()),
+      GoRoute(path: '/leave', builder: (context, state) => const LeaveApplicationScreen()),
       GoRoute(path: '/overview', builder: (context, state) => const StudentOverviewScreen()),
       GoRoute(
         path: '/student/:studentId',

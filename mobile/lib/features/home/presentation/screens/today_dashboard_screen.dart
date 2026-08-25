@@ -94,6 +94,14 @@ class TodayDashboardScreen extends ConsumerWidget {
               context.push('/overview');
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.directions_walk),
+            title: const Text('Apply Leave'),
+            onTap: () {
+              Navigator.pop(ctx);
+              context.push('/leave');
+            },
+          ),
         ],
       ),
     );

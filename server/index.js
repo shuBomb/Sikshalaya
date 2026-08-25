@@ -61,6 +61,7 @@ app.use('/api/settings',          require('./routes/settings'))
 app.use('/api/teacher-performance', require('./routes/teacherPerformance'))
 app.use('/api/reports',           require('./routes/reports'))
 app.use('/api/activity-logs',     require('./routes/activityLogs'))
+app.use('/api/leave-applications', require('./routes/leaveApplications'))
 
 // Global error handler — catches errors forwarded via next(err)
 app.use((err, req, res, next) => {
