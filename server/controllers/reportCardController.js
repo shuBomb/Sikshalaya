@@ -41,9 +41,11 @@ const getTermReportData = async (studentId, term) => {
 
   const subjects = cls.subjects || []
   
-  // Define types for the selected term
-  const types = term === 'SA2' ? ['FA3', 'FA4', 'SA2'] : ['FA1', 'FA2', 'SA1']
-  const [fa1Type, fa2Type, saType] = types
+  // Define types for the selected term (include fallback generic types)
+  const types = term === 'SA2' 
+    ? ['FA3', 'FA4', 'SA2', 'unit_test', 'class_test', 'term_exam'] 
+    : ['FA1', 'FA2', 'SA1', 'unit_test', 'class_test', 'term_exam']
+  const isSA2 = term === 'SA2'
 
   const classNum = parseInt(cls.name.replace(/\D/g, ''), 10) || 0
 
@@ -76,21 +78,35 @@ const getTermReportData = async (studentId, term) => {
   const scholastic = subjects.map(sub => {
     const subAssList = assessments.filter(a => a.subjectId === sub)
     
-    const fa1Ass = subAssList.find(a => a.type === fa1Type)
-    const fa2Ass = subAssList.find(a => a.type === fa2Type)
-    const saAss = subAssList.find(a => a.type === saType)
+    const fa1Ass = subAssList.find(a => [isSA2 ? 'FA3' : 'FA1', 'unit_test', 'class_test'].includes(a.type))
+    const fa2Ass = subAssList.find(a => [isSA2 ? 'FA4' : 'FA2', 'unit_test', 'class_test'].includes(a.type) && a.id !== fa1Ass?.id)
+    const saAss = [...subAssList].reverse().find(a => [isSA2 ? 'SA2' : 'SA1', 'term_exam'].includes(a.type))
 
     const fa1Mark = fa1Ass ? marksMap[fa1Ass.id] : null
     const fa2Mark = fa2Ass ? marksMap[fa2Ass.id] : null
     const saMark = saAss ? marksMap[saAss.id] : null
 
-    const fa1Val = (fa1Mark && !fa1Mark.isAbsent) ? (fa1Mark.marksObtained || 0) : 0
-    const fa2Val = (fa2Mark && !fa2Mark.isAbsent) ? (fa2Mark.marksObtained || 0) : 0
+    const fa1Raw = (fa1Mark && !fa1Mark.isAbsent) ? (fa1Mark.marksObtained || 0) : 0
+    const fa2Raw = (fa2Mark && !fa2Mark.isAbsent) ? (fa2Mark.marksObtained || 0) : 0
     
-    // SA is split into written and oral
-    const saWritten = (saMark && !saMark.isAbsent) ? (saMark.writtenMarks || 0) : 0
-    const saOral = (saMark && !saMark.isAbsent) ? (saMark.oralMarks || 0) : 0
-    const saVal = (saMark && !saMark.isAbsent) ? (saMark.marksObtained || (saWritten + saOral)) : 0
+    // Scale FA1 and FA2 to 20
+    const fa1Val = fa1Ass ? Math.round((fa1Raw / (fa1Ass.maxMarks || 100)) * 20) : 0
+    const fa2Val = fa2Ass ? Math.round((fa2Raw / (fa2Ass.maxMarks || 100)) * 20) : 0
+    
+    // SA is split into written and oral (scaled to 50/10 and total 60)
+    let saWritten = 0, saOral = 0, saVal = 0
+    if (saAss && saMark && !saMark.isAbsent) {
+      if (saMark.writtenMarks != null || saMark.oralMarks != null) {
+        saWritten = saMark.writtenMarks || 0
+        saOral = saMark.oralMarks || 0
+        saVal = saMark.marksObtained || (saWritten + saOral)
+      } else {
+        // scale to 60
+        saVal = Math.round((saMark.marksObtained / (saAss.maxMarks || 100)) * 60)
+        saWritten = Math.round(saVal * (50/60))
+        saOral = saVal - saWritten
+      }
+    }
 
     const total = fa1Val + fa2Val + saVal
     const pct = total // since total is out of 100, pct is equal to total
@@ -134,13 +150,25 @@ const getTermReportData = async (studentId, term) => {
     let scoreSum = 0
     subjects.forEach(sub => {
       const subAssList = assessments.filter(a => a.subjectId === sub)
-      const fa1Ass = subAssList.find(a => a.type === fa1Type)
-      const fa2Ass = subAssList.find(a => a.type === fa2Type)
-      const saAss = subAssList.find(a => a.type === saType)
+      const fa1Ass = subAssList.find(a => [isSA2 ? 'FA3' : 'FA1', 'unit_test', 'class_test'].includes(a.type))
+      const fa2Ass = subAssList.find(a => [isSA2 ? 'FA4' : 'FA2', 'unit_test', 'class_test'].includes(a.type) && a.id !== fa1Ass?.id)
+      const saAss = [...subAssList].reverse().find(a => [isSA2 ? 'SA2' : 'SA1', 'term_exam'].includes(a.type))
 
-      const f1 = fa1Ass && pMarksMap[fa1Ass.id] && !pMarksMap[fa1Ass.id].isAbsent ? pMarksMap[fa1Ass.id].marksObtained || 0 : 0
-      const f2 = fa2Ass && pMarksMap[fa2Ass.id] && !pMarksMap[fa2Ass.id].isAbsent ? pMarksMap[fa2Ass.id].marksObtained || 0 : 0
-      const sa = saAss && pMarksMap[saAss.id] && !pMarksMap[saAss.id].isAbsent ? pMarksMap[saAss.id].marksObtained || ((pMarksMap[saAss.id].writtenMarks || 0) + (pMarksMap[saAss.id].oralMarks || 0)) : 0
+      const f1Raw = fa1Ass && pMarksMap[fa1Ass.id] && !pMarksMap[fa1Ass.id].isAbsent ? pMarksMap[fa1Ass.id].marksObtained || 0 : 0
+      const f2Raw = fa2Ass && pMarksMap[fa2Ass.id] && !pMarksMap[fa2Ass.id].isAbsent ? pMarksMap[fa2Ass.id].marksObtained || 0 : 0
+      
+      const f1 = fa1Ass ? Math.round((f1Raw / (fa1Ass.maxMarks || 100)) * 20) : 0
+      const f2 = fa2Ass ? Math.round((f2Raw / (fa2Ass.maxMarks || 100)) * 20) : 0
+      
+      let sa = 0
+      if (saAss && pMarksMap[saAss.id] && !pMarksMap[saAss.id].isAbsent) {
+        const sm = pMarksMap[saAss.id]
+        if (sm.writtenMarks != null || sm.oralMarks != null) {
+          sa = sm.marksObtained || ((sm.writtenMarks || 0) + (sm.oralMarks || 0))
+        } else {
+          sa = Math.round((sm.marksObtained / (saAss.maxMarks || 100)) * 60)
+        }
+      }
       
       scoreSum += (f1 + f2 + sa)
     })

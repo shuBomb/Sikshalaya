@@ -159,7 +159,7 @@ export default function StudentProfileModal({ student, onClose }) {
 
 function MetricCard({ title, value, unit, color, isRaw }) {
   const displayVal = value !== undefined && value !== null 
-    ? (isRaw ? value : Math.round(value)) 
+    ? (isRaw ? value : Math.floor(value)) 
     : '—'
     
   return (
